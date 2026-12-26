@@ -146,6 +146,8 @@ h2 .hl{color:var(--cyan)}
 .fields{display:grid;grid-template-columns:repeat(2,1fr);gap:13px}
 .fields .full{grid-column:span 2}
 .fields.cols4{grid-template-columns:repeat(4,1fr)}
+.fields .span3{grid-column:span 3}
+.field{min-width:0}
 .field label{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.13em;color:var(--muted);
   text-transform:uppercase;margin-bottom:7px}
 .field label b{color:var(--cyan)}
@@ -201,6 +203,7 @@ canvas.preview{width:100%;height:auto;aspect-ratio:900/340;display:block;margin-
   text-transform:uppercase;margin-bottom:7px}
 .relief-previews canvas{width:100%;height:230px;display:block;border:1px solid var(--line);border-radius:14px;background:#010612}
 #rel3d{cursor:grab;touch-action:none;border-color:rgba(56,225,255,.4)}
+#relHeight{object-fit:contain}
 #rel3d:active{cursor:grabbing}
 .relief-original{width:100%;height:230px;object-fit:contain;display:none;border:1px solid var(--line);
   border-radius:14px;background:#010612}
@@ -288,6 +291,7 @@ footer a{color:var(--cyan);text-decoration:none;word-break:break-all}
   .tool-grid{grid-template-columns:1fr}
   .tool-card.wide{grid-column:span 1}
   .fields.cols4{grid-template-columns:repeat(2,1fr)}
+  .fields .span3{grid-column:span 2}
   .skill-row{grid-template-columns:repeat(2,1fr)}
   .contact-grid{grid-template-columns:1fr;max-width:560px}
   section{padding-top:54px}
@@ -444,7 +448,7 @@ footer a{color:var(--cyan);text-decoration:none;word-break:break-all}
       <!-- 2 IMAGE TO 3D RELIEF -->
       <article class="tool-card wide" id="tool-relief">
         <div class="tool-head"><h3>Image → 3D Relief</h3><span class="cat cat-cnc">CNC</span></div>
-        <p class="tool-desc">Upload a photo — bright areas carve shallow, dark areas carve deep. See the rotatable 3D model, then download STL or raster G-code.</p>
+        <p class="tool-desc">Upload a photo — bright areas raised, dark areas deep. Edge-preserving smoothing keeps faces and shapes clean while detail enhancement brings back fine texture. Rotate the smooth 3D model, then download a high-resolution STL or G-code.</p>
         <label class="upload-box" for="relFile" id="relDrop">
           <span class="up-title">⬆ Tap to upload your photo</span>
           <span class="up-sub">or drag &amp; drop it here · JPG, PNG or WebP · stays on your device</span>
@@ -454,18 +458,26 @@ footer a{color:var(--cyan);text-decoration:none;word-break:break-all}
         <div class="fields cols4" style="margin-top:14px">
           <div class="field"><label for="relWidth">Width (mm)</label><input id="relWidth" type="number" value="150" min="20" max="2000" step="5"></div>
           <div class="field"><label for="relDepth">Max depth (mm)</label><input id="relDepth" type="number" value="4" min="0.2" max="50" step="0.2"></div>
-          <div class="field"><label for="relRes">Detail (columns)</label>
-            <select id="relRes"><option value="60">60 · fast</option><option value="90" selected>90 · balanced</option><option value="130">130 · fine</option></select></div>
+          <div class="field"><label for="relRes">Detail (resolution)</label>
+            <select id="relRes"><option value="160">160 · fast</option><option value="256" selected>256 · high detail</option><option value="320">320 · fine</option><option value="384">384 · ultra</option></select></div>
           <div class="field"><label for="relMode">Mode</label>
             <select id="relMode"><option value="normal">Normal (dark = deep)</option><option value="invert">Invert (bright = deep)</option></select></div>
+          <div class="field"><label for="relSmooth">Smooth <b id="relSmoothVal">55</b></label>
+            <input id="relSmooth" type="range" min="0" max="100" value="55"></div>
+          <div class="field"><label for="relEnhance">Detail enhance <b id="relEnhanceVal">45</b></label>
+            <input id="relEnhance" type="range" min="0" max="100" value="45"></div>
+          <div class="field"><label for="relContrast">Contrast <b id="relContrastVal">55</b></label>
+            <input id="relContrast" type="range" min="0" max="100" value="55"></div>
           <div class="field"><label for="relFeed">Feed (mm/min)</label><input id="relFeed" type="number" value="1500" min="50" max="20000" step="50"></div>
           <div class="field"><label for="relSafe">Safe Z (mm)</label><input id="relSafe" type="number" value="5" min="0.5" max="100" step="0.5"></div>
+          <div class="field span3"><label>Best result</label>
+            <p class="note" style="margin:0">Clear photo, plain background, good light. More <b>Smooth</b> = cleaner surface, more <b>Detail</b> = sharper texture.</p></div>
         </div>
         <div class="relief-previews">
           <figure><figcaption>Your photo</figcaption>
             <div class="relief-empty" id="relPhotoEmpty">Your uploaded<br>photo appears here</div>
             <img class="relief-original" id="relOriginal" alt="Your uploaded photo"></figure>
-          <figure><figcaption>Heightmap</figcaption>
+          <figure><figcaption>Heightmap (smooth)</figcaption>
             <canvas id="relHeight" width="440" height="340" aria-label="Heightmap preview"></canvas></figure>
           <figure><figcaption>3D model — drag to rotate, scroll / pinch to zoom</figcaption>
             <canvas id="rel3d" width="760" height="520" aria-label="Rotatable 3D relief model preview"></canvas></figure>
@@ -861,119 +873,392 @@ $("ggDownload").addEventListener("click",function(){
 });
 ggGenerate();
 
-/* ---------- 2. Image to 3D relief ---------- */
+/* ---------- 2. Image to 3D relief (high-detail, smooth) ----------
+   Pipeline: percentile contrast stretch -> edge-preserving bilateral
+   smoothing (keeps faces/edges clean, removes photo noise) -> two-scale
+   detail enhancement (unsharp + local contrast) -> contrast/gamma curve.
+   Preview is a smooth-shaded WebGL mesh with real surface normals;
+   STL exports at full grid resolution, G-code is tolerance-simplified. */
 var relGrid=null,relRows=0,relCols=0,relIsSample=true;
-function relComputeFromCanvas(srcCanvas){
-  var cols=parseInt($("relRes").value,10)||90;
-  var rows=clamp(Math.round(cols*srcCanvas.height/srcCanvas.width),10,140);
-  var tmp=document.createElement("canvas");tmp.width=cols;tmp.height=rows;
-  var tctx=tmp.getContext("2d");tctx.drawImage(srcCanvas,0,0,cols,rows);
-  var data=tctx.getImageData(0,0,cols,rows).data;
-  relCols=cols;relRows=rows;relGrid=[];
-  for(var i=0;i<cols*rows;i++){
-    var g=(data[i*4]*.299+data[i*4+1]*.587+data[i*4+2]*.114)/255;
-    relGrid.push(g);
+var relSourceCanvas=null,relPhotoUrl=null;
+var relYaw=-0.65,relPitch=0.92,relZoom=1,relLastTouch=0,relVisible=false;
+var relProcessToken=0,relDebounce=null,relInvert=false;
+
+function relSyncLabels(){
+  $("relSmoothVal").textContent=$("relSmooth").value;
+  $("relEnhanceVal").textContent=$("relEnhance").value;
+  $("relContrastVal").textContent=$("relContrast").value;
+}
+function relBoxBlur(src,cols,rows,radius){
+  var tmp=new Float32Array(cols*rows),out=new Float32Array(cols*rows),x,y,k;
+  var win=2*radius+1;
+  for(y=0;y<rows;y++){
+    var base=y*cols,sum=0;
+    for(k=-radius;k<=radius;k++)sum+=src[base+clamp(k,0,cols-1)];
+    for(x=0;x<cols;x++){
+      tmp[base+x]=sum/win;
+      var add=x+radius+1,sub=x-radius;
+      sum+=src[base+(add<cols?add:cols-1)]-src[base+(sub>0?sub:0)];
+    }
   }
-  relRender();
+  for(x=0;x<cols;x++){
+    var s2=0;
+    for(k=-radius;k<=radius;k++)s2+=tmp[clamp(k,0,rows-1)*cols+x];
+    for(y=0;y<rows;y++){
+      out[y*cols+x]=s2/win;
+      var addY=y+radius+1,subY=y-radius;
+      s2+=tmp[(addY<rows?addY:rows-1)*cols+x]-tmp[(subY>0?subY:0)*cols+x];
+    }
+  }
+  return out;
+}
+function relBilateral(src,cols,rows,radius,sigmaR){
+  var out=new Float32Array(cols*rows),dx,dy,x,y;
+  var inv=1/(2*sigmaR*sigmaR),span=2*radius+1,taps=span*span;
+  var weights=new Float32Array(taps),offsets=new Int32Array(taps),wi=0;
+  for(dy=-radius;dy<=radius;dy++)for(dx=-radius;dx<=radius;dx++,wi++){
+    weights[wi]=Math.exp(-(dx*dx+dy*dy)/(2*radius*radius*0.72));
+    offsets[wi]=dy*cols+dx;
+  }
+  /* range-weight lookup table: Math.exp per tap is far too slow on phones */
+  var lut=new Float32Array(256),li;
+  for(li=0;li<256;li++){var lv=li/255;lut[li]=Math.exp(-lv*lv*inv);}
+  for(y=0;y<rows;y++){
+    var interiorY=y>=radius&&y<rows-radius;
+    for(x=0;x<cols;x++){
+      var idx=y*cols+x,center=src[idx],sum=0,wsum=0,k;
+      if(interiorY&&x>=radius&&x<cols-radius){
+        for(k=0;k<taps;k++){
+          var v=src[idx+offsets[k]],d=v-center;
+          var di=d<0?-d:d;di=(di*255)|0;if(di>255)di=255;
+          var w=weights[k]*lut[di];
+          sum+=v*w;wsum+=w;
+        }
+      }else{
+        k=0;
+        for(dy=-radius;dy<=radius;dy++){
+          var yy=clamp(y+dy,0,rows-1)*cols;
+          for(dx=-radius;dx<=radius;dx++,k++){
+            var v2=src[yy+clamp(x+dx,0,cols-1)],d2=v2-center;
+            var dj=d2<0?-d2:d2;dj=(dj*255)|0;if(dj>255)dj=255;
+            var w2=weights[k]*lut[dj];
+            sum+=v2*w2;wsum+=w2;
+          }
+        }
+      }
+      out[idx]=sum/wsum;
+    }
+  }
+  return out;
+}
+function relProcess(raw,cols,rows){
+  var n=cols*rows,i,g=new Float32Array(n);
+  /* percentile stretch: use the full carving depth even for washed-out photos */
+  var hist=new Uint32Array(256);
+  for(i=0;i<n;i++)hist[clamp(Math.round(raw[i]*255),0,255)]++;
+  var loCount=n*0.015,hiCount=n*0.985,acc=0,lo=0,hi=255,b;
+  for(b=0;b<256;b++){acc+=hist[b];if(acc>=loCount){lo=b;break;}}
+  acc=0;
+  for(b=0;b<256;b++){acc+=hist[b];if(acc>=hiCount){hi=b;break;}}
+  if(hi-lo<24){lo=0;hi=255;}
+  for(i=0;i<n;i++)g[i]=clamp((raw[i]*255-lo)/(hi-lo),0,1);
+  /* edge-preserving smoothing */
+  var smooth=parseInt($("relSmooth").value,10)||0;
+  if(smooth>2){
+    var passes=smooth<35?1:smooth<72?2:3;
+    var radius=smooth>76?3:2;
+    var sigmaR=0.07+(smooth/100)*0.15;
+    var sm=g;
+    for(var p=0;p<passes;p++)sm=relBilateral(sm,cols,rows,radius,sigmaR);
+    var alpha=clamp(smooth/50,0,1);
+    if(alpha<1)for(i=0;i<n;i++)g[i]=g[i]*(1-alpha)+sm[i]*alpha;
+    else g=sm;
+  }
+  /* detail enhancement: fine unsharp + wider local contrast */
+  var enhance=(parseInt($("relEnhance").value,10)||0)/100;
+  if(enhance>0.01){
+    var longEdge=Math.max(cols,rows);
+    var blurFine=relBoxBlur(g,cols,rows,Math.max(2,Math.round(longEdge/128)));
+    var blurWide=relBoxBlur(g,cols,rows,Math.max(3,Math.round(longEdge/46)));
+    for(i=0;i<n;i++)
+      g[i]+=enhance*0.6*(g[i]-blurFine[i])+enhance*0.42*(g[i]-blurWide[i]);
+  }
+  /* contrast S-curve + gamma */
+  var contrast=parseInt($("relContrast").value,10);
+  if(!isFinite(contrast))contrast=55;
+  var s=(contrast-50)/50,gamma=1-s*0.22;
+  for(i=0;i<n;i++){
+    var v=clamp(g[i],0,1);
+    v=v+s*0.17*Math.sin((v-0.5)*Math.PI);
+    g[i]=clamp(Math.pow(clamp(v,0,1),gamma),0,1);
+  }
+  return g;
+}
+function relComputeFromCanvas(srcCanvas){
+  var token=++relProcessToken;
+  var out=$("relOut");out.classList.remove("err");
+  out.textContent="Processing high-detail relief — smoothing and enhancing…";
+  setTimeout(function(){
+    if(token!==relProcessToken)return;
+    var detail=parseInt($("relRes").value,10)||256;
+    var srcLong=Math.max(srcCanvas.width,srcCanvas.height);
+    var longTarget=Math.min(detail,Math.max(160,srcLong));
+    var scale=longTarget/srcLong;
+    var cols=Math.max(8,Math.round(srcCanvas.width*scale));
+    var rows=Math.max(8,Math.round(srcCanvas.height*scale));
+    /* step-down resize so fine detail survives without aliasing */
+    var cur=srcCanvas;
+    while(cur.width>cols*2||cur.height>rows*2){
+      var half=document.createElement("canvas");
+      half.width=Math.max(cols,Math.round(cur.width/2));
+      half.height=Math.max(rows,Math.round(cur.height/2));
+      var hctx=half.getContext("2d");
+      hctx.imageSmoothingEnabled=true;hctx.imageSmoothingQuality="high";
+      hctx.drawImage(cur,0,0,half.width,half.height);
+      cur=half;
+    }
+    var tmp=document.createElement("canvas");tmp.width=cols;tmp.height=rows;
+    var tctx=tmp.getContext("2d");
+    tctx.imageSmoothingEnabled=true;tctx.imageSmoothingQuality="high";
+    tctx.drawImage(cur,0,0,cols,rows);
+    var data=tctx.getImageData(0,0,cols,rows).data;
+    var raw=new Float32Array(cols*rows);
+    for(var i=0;i<cols*rows;i++)
+      raw[i]=(data[i*4]*.299+data[i*4+1]*.587+data[i*4+2]*.114)/255;
+    relCols=cols;relRows=rows;
+    relGrid=relProcess(raw,cols,rows);
+    relRender();
+  },30);
+}
+function relScheduleRecompute(){
+  relSyncLabels();
+  if(relDebounce)clearTimeout(relDebounce);
+  relDebounce=setTimeout(function(){
+    if(relSourceCanvas)relComputeFromCanvas(relSourceCanvas);
+  },140);
 }
 function relSample(){
-  var c=document.createElement("canvas");c.width=360;c.height=270;
-  var x=c.getContext("2d"),img=x.createImageData(360,270);
-  for(var j=0;j<270;j++)for(var i=0;i<360;i++){
-    var dx=(i-180)/150,dy=(j-135)/110,d=Math.sqrt(dx*dx+dy*dy);
-    var v=clamp(1-d,0,1);v=Math.pow(v,1.4);
-    var ring=.5+.5*Math.sin(d*22);v=clamp(v*.85+ring*.15*(1-d>0?1:0),0,1);
-    var k=(j*360+i)*4,g=Math.round(v*255);
+  var W=720,H=540,c=document.createElement("canvas");c.width=W;c.height=H;
+  var x=c.getContext("2d"),img=x.createImageData(W,H);
+  for(var j=0;j<H;j++)for(var i=0;i<W;i++){
+    var dx=(i-W/2)/(W*0.42),dy=(j-H/2)/(H*0.42),d=Math.sqrt(dx*dx+dy*dy);
+    var v=clamp(1-d,0,1);v=Math.pow(v,1.35);
+    var ring=.5+.5*Math.sin(d*26);
+    var bump=Math.exp(-((i-W*0.36)*(i-W*0.36)+(j-H*0.38)*(j-H*0.38))/(2*70*70));
+    v=clamp(v*.78+ring*.14*(d<1?1:0)+bump*.28,0,1);
+    var k=(j*W+i)*4,g=Math.round(v*255);
     img.data[k]=g;img.data[k+1]=g;img.data[k+2]=g;img.data[k+3]=255;
   }
-  x.putImageData(img,0,0);relIsSample=true;relComputeFromCanvas(c);
+  x.putImageData(img,0,0);
+  relSourceCanvas=c;relIsSample=true;
+  relComputeFromCanvas(c);
 }
 function relVal(i,j){
   var g=relGrid[j*relCols+i];
-  return $("relMode").value==="invert"?1-g:g;
+  return relInvert?1-g:g;
+}
+function relDims(){
+  var width=clamp(num("relWidth",150),20,2000),depth=clamp(num("relDepth",4),.2,50);
+  var height=width*relRows/relCols;
+  return{width:width,depth:depth,height:height};
 }
 function relRender(){
   if(!relGrid)return;
-  var c=$("relHeight"),ctx=c.getContext("2d");
-  var cw=c.width/relCols,ch=c.height/relRows;
-  for(var j=0;j<relRows;j++)for(var i=0;i<relCols;i++){
-    var v=Math.round(relVal(i,j)*255);
-    ctx.fillStyle="rgb("+v+","+v+","+v+")";
-    ctx.fillRect(i*cw,j*ch,cw+1,ch+1);
+  relInvert=$("relMode").value==="invert";
+  /* smooth heightmap: one pixel per grid point, browser scales it smoothly */
+  var c=$("relHeight");
+  if(c.width!==relCols||c.height!==relRows){c.width=relCols;c.height=relRows;}
+  var ctx=c.getContext("2d"),img=ctx.createImageData(relCols,relRows);
+  for(var i=0;i<relCols*relRows;i++){
+    var v=Math.round((relInvert?1-relGrid[i]:relGrid[i])*255);
+    img.data[i*4]=v;img.data[i*4+1]=v;img.data[i*4+2]=v;img.data[i*4+3]=255;
   }
-  var width=clamp(num("relWidth",150),20,2000),depth=clamp(num("relDepth",4),.2,50);
-  var height=width*relRows/relCols;
+  ctx.putImageData(img,0,0);
+  var d=relDims(),tris=2*(relCols-1)*(relRows-1);
   var out=$("relOut");out.classList.remove("err");
   out.textContent=(relIsSample?"Sample pattern":"✓ Your photo is loaded")+" · "+relCols+" × "+relRows+
-    " points · carve area "+width.toFixed(0)+" × "+height.toFixed(0)+" mm · max depth "+depth+
-    " mm · stepover "+(width/(relCols-1)).toFixed(2)+" mm · drag the 3D model to rotate it";
+    " points · "+tris.toLocaleString("en-US")+" triangles · carve area "+d.width.toFixed(0)+" × "+
+    d.height.toFixed(0)+" mm · max depth "+d.depth+" mm · stepover "+
+    (d.width/(relCols-1)).toFixed(2)+" mm · drag the 3D model to rotate it";
+  relBuildMesh();
   relDraw3D();
 }
 
-/* rotatable 3D preview of the heightmap (canvas mesh, no library needed) */
-var relYaw=-0.65,relPitch=0.92,relZoom=1,relTouched=false;
+/* smooth-shaded WebGL preview with real normals, specular + rim light */
+var relGL=null,relGLProg=null,relMesh=null,relGLFailed=false;
+function relInitGL(){
+  if(relGL||relGLFailed)return relGL;
+  var c=$("rel3d"),gl=null;
+  try{gl=c.getContext("webgl",{antialias:true,alpha:false})||
+         c.getContext("experimental-webgl",{antialias:true,alpha:false});}catch(e){}
+  if(!gl){relGLFailed=true;return null;}
+  function shader(type,src){
+    var sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);
+    return gl.getShaderParameter(sh,gl.COMPILE_STATUS)?sh:null;
+  }
+  var vs=shader(gl.VERTEX_SHADER,
+    "attribute vec3 aPos;attribute vec3 aNorm;attribute vec3 aColor;"+
+    "uniform mat4 uMVP;uniform mat3 uNormMat;"+
+    "varying vec3 vNorm;varying vec3 vColor;"+
+    "void main(){vNorm=uNormMat*aNorm;vColor=aColor;"+
+    "gl_Position=uMVP*vec4(aPos,1.0);}");
+  var fs=shader(gl.FRAGMENT_SHADER,
+    "precision mediump float;varying vec3 vNorm;varying vec3 vColor;"+
+    "void main(){vec3 N=normalize(vNorm);"+
+    "vec3 L=normalize(vec3(-0.5,0.75,0.65));"+
+    "float diff=max(dot(N,L),0.0);"+
+    "vec3 H=normalize(L+vec3(0.0,0.0,1.0));"+
+    "float spec=pow(max(dot(N,H),0.0),46.0)*0.38;"+
+    "float rim=pow(1.0-max(N.z,0.0),3.0)*0.20;"+
+    "vec3 col=vColor*(0.34+0.88*diff)+spec+rim*vec3(0.35,0.85,1.0);"+
+    "gl_FragColor=vec4(col,1.0);}");
+  if(!vs||!fs){relGLFailed=true;return null;}
+  var prog=gl.createProgram();
+  gl.attachShader(prog,vs);gl.attachShader(prog,fs);gl.linkProgram(prog);
+  if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){relGLFailed=true;return null;}
+  relGL=gl;relGLProg=prog;
+  gl.getExtension("OES_element_index_uint");
+  return gl;
+}
+function relColorAt(t,ao){
+  var stops=[[0.03,0.13,0.27],[0.05,0.42,0.62],[0.16,0.80,0.95],[0.85,0.98,1.0]];
+  var pos=[0,0.45,0.8,1],k=0;
+  while(k<2&&t>pos[k+1])k++;
+  var f=clamp((t-pos[k])/(pos[k+1]-pos[k]),0,1),c=[];
+  for(var i=0;i<3;i++)c.push((stops[k][i]+(stops[k+1][i]-stops[k][i])*f)*ao);
+  return c;
+}
+function relBuildMesh(){
+  var gl=relInitGL();
+  if(!gl||!relGrid)return;
+  var d=relDims(),maxDim=Math.max(d.width,d.height);
+  var aw=d.width/maxDim,ah=d.height/maxDim;
+  var zScale=clamp(d.depth/maxDim*4,.07,.34);
+  var step=Math.max(1,Math.ceil(Math.max(relCols,relRows)/288));
+  var colsIdx=[],rowsIdx=[],i,j;
+  for(i=0;i<relCols;i+=step)colsIdx.push(i);
+  if(colsIdx[colsIdx.length-1]!==relCols-1)colsIdx.push(relCols-1);
+  for(j=0;j<relRows;j+=step)rowsIdx.push(j);
+  if(rowsIdx[rowsIdx.length-1]!==relRows-1)rowsIdx.push(relRows-1);
+  var nc=colsIdx.length,nr=rowsIdx.length;
+  var dxM=aw/(relCols-1),dyM=ah/(relRows-1);
+  var aoK=Math.min(8,Math.pow(Math.max(relCols,relRows)/48,2)*0.22);
+  var verts=[],indices=[];
+  for(var r=0;r<nr;r++)for(var q=0;q<nc;q++){
+    i=colsIdx[q];j=rowsIdx[r];
+    var v=relVal(i,j);
+    var gx=(relVal(Math.min(i+1,relCols-1),j)-relVal(Math.max(i-1,0),j))/
+           ((Math.min(i+1,relCols-1)-Math.max(i-1,0))*dxM)*zScale;
+    var gy=(relVal(i,Math.min(j+1,relRows-1))-relVal(i,Math.max(j-1,0)))/
+           ((Math.min(j+1,relRows-1)-Math.max(j-1,0))*dyM)*zScale;
+    var inv=1/Math.hypot(gx,gy,1);
+    var lap=(relVal(Math.min(i+1,relCols-1),j)+relVal(Math.max(i-1,0),j)+
+             relVal(i,Math.min(j+1,relRows-1))+relVal(i,Math.max(j-1,0)))/4-v;
+    var ao=clamp(1-lap*aoK,0.7,1.1);
+    var col=relColorAt(v,ao);
+    verts.push((i/(relCols-1)-.5)*aw,(j/(relRows-1)-.5)*ah,v*zScale,
+               -gx*inv,-gy*inv,inv,col[0],col[1],col[2]);
+  }
+  for(r=0;r<nr-1;r++)for(q=0;q<nc-1;q++){
+    var a=r*nc+q,b=a+1,e=a+nc,f=e+1;
+    indices.push(a,e,b,b,e,f);
+  }
+  /* slab sides + bottom so it reads as a solid carved block */
+  var base=-0.045,sideCol=[0.04,0.16,0.28];
+  function sideQuad(p1,p2,nx,ny){
+    var start=verts.length/9;
+    [[p1[0],p1[1],p1[2]],[p2[0],p2[1],p2[2]],[p2[0],p2[1],base],[p1[0],p1[1],base]]
+      .forEach(function(p){
+        verts.push(p[0],p[1],p[2],nx,ny,0,sideCol[0],sideCol[1],sideCol[2]);
+      });
+    indices.push(start,start+1,start+2,start,start+2,start+3);
+  }
+  function surfPt(i,j){
+    return[(i/(relCols-1)-.5)*aw,(j/(relRows-1)-.5)*ah,relVal(i,j)*zScale];
+  }
+  for(q=0;q<nc-1;q++){
+    sideQuad(surfPt(colsIdx[q+1],0),surfPt(colsIdx[q],0),0,-1);
+    sideQuad(surfPt(colsIdx[q],relRows-1),surfPt(colsIdx[q+1],relRows-1),0,1);
+  }
+  for(r=0;r<nr-1;r++){
+    sideQuad(surfPt(0,rowsIdx[r]),surfPt(0,rowsIdx[r+1]),-1,0);
+    sideQuad(surfPt(relCols-1,rowsIdx[r+1]),surfPt(relCols-1,rowsIdx[r]),1,0);
+  }
+  var bStart=verts.length/9;
+  [[-aw/2,-ah/2],[aw/2,-ah/2],[aw/2,ah/2],[-aw/2,ah/2]].forEach(function(p){
+    verts.push(p[0],p[1],base,0,0,-1,sideCol[0],sideCol[1],sideCol[2]);
+  });
+  indices.push(bStart,bStart+2,bStart+1,bStart,bStart+3,bStart+2);
+  if(relMesh){gl.deleteBuffer(relMesh.vbo);gl.deleteBuffer(relMesh.ibo);}
+  var vbo=gl.createBuffer(),ibo=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,vbo);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.STATIC_DRAW);
+  var use32=verts.length/9>65535;
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ibo);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,
+    use32?new Uint32Array(indices):new Uint16Array(indices),gl.STATIC_DRAW);
+  relMesh={vbo:vbo,ibo:ibo,count:indices.length,use32:use32};
+}
 function relDraw3D(){
   var c=$("rel3d");if(!c||!relGrid)return;
   var dpr=Math.min(2,window.devicePixelRatio||1);
   var W=Math.round(c.clientWidth*dpr),H=Math.round(c.clientHeight*dpr);
   if(W>0&&H>0&&(c.width!==W||c.height!==H)){c.width=W;c.height=H;}
-  var ctx=c.getContext("2d");
-  ctx.fillStyle="#010612";ctx.fillRect(0,0,c.width,c.height);
-  var width=clamp(num("relWidth",150),20,2000),depth=clamp(num("relDepth",4),.2,50);
-  var heightMm=width*relRows/relCols,maxDim=Math.max(width,heightMm);
-  var aw=width/maxDim,ah=heightMm/maxDim;
-  var zScale=clamp(depth/maxDim*4,.07,.34); /* exaggerated so relief is visible */
-  var step=Math.max(1,Math.ceil(relCols/76));
-  var cols=[],rows=[],i,j;
-  for(i=0;i<relCols;i+=step)cols.push(i);
-  if(cols[cols.length-1]!==relCols-1)cols.push(relCols-1);
-  for(j=0;j<relRows;j+=step)rows.push(j);
-  if(rows[rows.length-1]!==relRows-1)rows.push(relRows-1);
+  var gl=relInitGL();
+  if(!gl||!relMesh){
+    /* fallback: show the smooth heightmap if WebGL is unavailable */
+    var ctx=c.getContext("2d");
+    if(ctx){ctx.fillStyle="#010612";ctx.fillRect(0,0,c.width,c.height);
+      ctx.imageSmoothingEnabled=true;
+      ctx.drawImage($("relHeight"),0,0,c.width,c.height);}
+    return;
+  }
+  gl.viewport(0,0,c.width,c.height);
+  gl.clearColor(0.004,0.024,0.07,1);
+  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(relGLProg);
   var cy=Math.cos(relYaw),sy=Math.sin(relYaw),cp=Math.cos(relPitch),sp=Math.sin(relPitch);
-  var scale=Math.min(c.width,c.height)*0.92*relZoom;
-  function project(ii,jj,z){
-    var x=(ii/(relCols-1)-.5)*aw, y=(jj/(relRows-1)-.5)*ah;
-    var x1=x*cy-y*sy, y1=x*sy+y*cy;
-    var y2=y1*cp-z*sp, z2=y1*sp+z*cp;
-    return [c.width/2+x1*scale, c.height/2+y2*scale, z2];
-  }
-  function pt(ii,jj){return project(ii,jj,relVal(ii,jj)*zScale);}
-  var quads=[];
-  for(var r=0;r<rows.length-1;r++)for(var q=0;q<cols.length-1;q++){
-    var i0=cols[q],i1=cols[q+1],j0=rows[r],j1=rows[r+1];
-    var a=pt(i0,j0),b=pt(i1,j0),d=pt(i1,j1),e=pt(i0,j1);
-    var g=(relVal(i0,j0)+relVal(i1,j0)+relVal(i1,j1)+relVal(i0,j1))/4;
-    var gx=relVal(i1,j0)-relVal(i0,j0), gy=relVal(i0,j1)-relVal(i0,j0);
-    var light=clamp(.34+g*.72-(gx+gy)*1.15,0,1);
-    quads.push({p:[a,b,d,e],z:(a[2]+b[2]+d[2]+e[2])/4,light:light});
-  }
-  /* slab sides down to a base, so it reads as a solid model */
-  var base=-0.045,edges=[];
-  for(q=0;q<cols.length-1;q++){edges.push([cols[q],0,cols[q+1],0]);edges.push([cols[q+1],relRows-1,cols[q],relRows-1]);}
-  for(r=0;r<rows.length-1;r++){edges.push([relCols-1,rows[r],relCols-1,rows[r+1]]);edges.push([0,rows[r+1],0,rows[r]]);}
-  edges.forEach(function(ed){
-    var a=pt(ed[0],ed[1]),b=pt(ed[2],ed[3]);
-    var a2=project(ed[0],ed[1],base),b2=project(ed[2],ed[3],base);
-    quads.push({p:[a,b,b2,a2],z:(a[2]+b[2]+a2[2]+b2[2])/4-.001,light:.16});
+  /* frame the model to fill the preview at any photo aspect / canvas shape */
+  var d=relDims(),maxDim=Math.max(d.width,d.height);
+  var aw=d.width/maxDim,ah=d.height/maxDim;
+  var zScale=clamp(d.depth/maxDim*4,.07,.34);
+  var extX=Math.sqrt(aw*aw+ah*ah);
+  var extY=(extX*cp+(zScale+0.05)*sp)*0.78;
+  var pxPerUnit=relZoom*Math.min(0.96*c.width/extX,0.96*c.height/extY);
+  var fx=2*pxPerUnit/c.width,fy=2*pxPerUnit/c.height;
+  var mvp=new Float32Array([
+    fx*cy,-fy*cp*sy,-0.5*sp*sy,-0.22*sp*sy,
+    -fx*sy,-fy*cp*cy,-0.5*sp*cy,-0.22*sp*cy,
+    0,fy*sp,-0.5*cp,-0.22*cp,
+    0,0,0,1]);
+  var normMat=new Float32Array([
+    cy,-cp*sy,sp*sy,
+    -sy,-cp*cy,sp*cy,
+    0,sp,cp]);
+  gl.uniformMatrix4fv(gl.getUniformLocation(relGLProg,"uMVP"),false,mvp);
+  gl.uniformMatrix3fv(gl.getUniformLocation(relGLProg,"uNormMat"),false,normMat);
+  gl.bindBuffer(gl.ARRAY_BUFFER,relMesh.vbo);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,relMesh.ibo);
+  var stride=9*4;
+  [["aPos",0],["aNorm",3],["aColor",6]].forEach(function(attr){
+    var loc=gl.getAttribLocation(relGLProg,attr[0]);
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc,3,gl.FLOAT,false,stride,attr[1]*4);
   });
-  quads.sort(function(m,n){return m.z-n.z;});
-  quads.forEach(function(quad){
-    var L=quad.light;
-    ctx.beginPath();
-    quad.p.forEach(function(p,idx){idx?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]);});
-    ctx.closePath();
-    ctx.fillStyle="rgb("+Math.round(10+L*70)+","+Math.round(45+L*175)+","+Math.round(85+L*170)+")";
-    ctx.fill();
-  });
+  gl.drawElements(gl.TRIANGLES,relMesh.count,
+    relMesh.use32?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,0);
 }
 (function(){
   var c=$("rel3d"),pointers={},lastPinch=0;
+  function touch(){relLastTouch=performance.now();}
   c.addEventListener("pointerdown",function(e){
-    relTouched=true;pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+    touch();pointers[e.pointerId]={x:e.clientX,y:e.clientY};
     try{c.setPointerCapture(e.pointerId);}catch(err){}
   });
   c.addEventListener("pointermove",function(e){
     var prev=pointers[e.pointerId];if(!prev)return;
+    touch();
     var dx=e.clientX-prev.x,dy=e.clientY-prev.y;
     pointers[e.pointerId]={x:e.clientX,y:e.clientY};
     var ids=Object.keys(pointers);
@@ -987,29 +1272,36 @@ function relDraw3D(){
     }
     relDraw3D();
   });
-  function endPointer(e){delete pointers[e.pointerId];lastPinch=0;}
+  function endPointer(e){delete pointers[e.pointerId];lastPinch=0;touch();}
   c.addEventListener("pointerup",endPointer);
   c.addEventListener("pointercancel",endPointer);
   c.addEventListener("wheel",function(e){
-    e.preventDefault();relTouched=true;
+    e.preventDefault();touch();
     relZoom=clamp(relZoom*(e.deltaY<0?1.1:.9),.55,2.6);relDraw3D();
   },{passive:false});
   $("relResetView").addEventListener("click",function(){
-    relYaw=-0.65;relPitch=0.92;relZoom=1;relDraw3D();
+    touch();relYaw=-0.65;relPitch=0.92;relZoom=1;relDraw3D();
   });
   addEventListener("resize",relDraw3D);
+  if(window.IntersectionObserver){
+    new IntersectionObserver(function(entries){
+      relVisible=entries[0].isIntersecting;
+    },{threshold:0.05}).observe(c);
+  }else relVisible=true;
   if(!matchMedia("(prefers-reduced-motion: reduce)").matches){
-    setInterval(function(){
-      if(relTouched||document.hidden)return;
-      var r=c.getBoundingClientRect();
-      if(r.bottom<0||r.top>innerHeight)return;
-      relYaw+=.012;relDraw3D();
-    },70);
+    var lastT=performance.now();
+    (function spin(now){
+      requestAnimationFrame(spin);
+      var dt=Math.min(50,now-lastT);lastT=now;
+      if(document.hidden||!relVisible||!relGrid)return;
+      if(now-relLastTouch<4500)return; /* pause while/after the user drags */
+      relYaw+=dt*0.00016;
+      relDraw3D();
+    })(lastT);
   }
 })();
 
 /* photo upload: several decode paths so phone browsers / in-app webviews work */
-var relSourceCanvas=null,relPhotoUrl=null;
 function relFail(name){
   var msg="✕ Could not open "+(name||"that photo")+". Please try a JPG or PNG photo — "+
     "iPhone HEIC photos sometimes cannot open in the browser; share/export it as JPG first, then upload again.";
@@ -1019,12 +1311,13 @@ function relFail(name){
 }
 function relUseSource(src,srcW,srcH,file){
   if(!srcW||!srcH){relFail(file&&file.name);return;}
-  var scale=Math.min(1,900/srcW,900/srcH);
+  var scale=Math.min(1,1600/srcW,1600/srcH);
   var c=document.createElement("canvas");
   c.width=Math.max(2,Math.round(srcW*scale));
   c.height=Math.max(2,Math.round(srcH*scale));
   var ctx=c.getContext("2d");
   ctx.fillStyle="#ffffff";ctx.fillRect(0,0,c.width,c.height);
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
   ctx.drawImage(src,0,0,c.width,c.height);
   relSourceCanvas=c;relIsSample=false;
   if(relPhotoUrl)URL.revokeObjectURL(relPhotoUrl);
@@ -1033,7 +1326,7 @@ function relUseSource(src,srcW,srcH,file){
   $("relPhotoEmpty").style.display="none";
   $("relFileName").textContent="✓ "+file.name+" ("+fmtBytes(file.size)+") — tap to change photo";
   relComputeFromCanvas(c);
-  $("relNote").textContent="✓ Photo loaded: "+file.name+" — drag the 3D model to rotate, adjust width/depth, then download STL or .NC. Test on scrap first.";
+  $("relNote").textContent="✓ Photo loaded: "+file.name+" — drag the 3D model to rotate. Use Smooth for cleaner surfaces, Detail for sharper texture, then download STL or .NC. Test on scrap first.";
 }
 function relDecodeWithImage(file,makeUrl){
   return new Promise(function(resolve,reject){
@@ -1097,77 +1390,113 @@ $("tool-relief").addEventListener("paste",function(e){
   var f=e.clipboardData&&e.clipboardData.files&&e.clipboardData.files[0];
   if(f){e.preventDefault();relHandleFile(f);}
 });
-["relWidth","relDepth","relMode"].forEach(function(id){$(id).addEventListener("input",relRender);$(id).addEventListener("change",relRender);});
-$("relRes").addEventListener("change",function(){
-  if(relSourceCanvas)relComputeFromCanvas(relSourceCanvas);else relSample();
+["relWidth","relDepth","relMode"].forEach(function(id){
+  $(id).addEventListener("input",relRender);
+  $(id).addEventListener("change",relRender);
 });
+$("relRes").addEventListener("change",relScheduleRecompute);
+["relSmooth","relEnhance","relContrast"].forEach(function(id){
+  $(id).addEventListener("input",relScheduleRecompute);
+});
+relSyncLabels();
 $("relStl").addEventListener("click",function(){
-  if(!relGrid)return;
-  var width=clamp(num("relWidth",150),20,2000),depth=clamp(num("relDepth",4),.2,50);
-  var height=width*relRows/relCols,dx=width/(relCols-1),dy=height/(relRows-1),base=-2;
-  function P(i,j){return[i*dx,(relRows-1-j)*dy,relVal(i,j)*depth];}
+  if(!relGrid){$("relNote").textContent="Wait for the model to finish processing, then download.";return;}
+  var d=relDims(),dx=d.width/(relCols-1),dy=d.height/(relRows-1),base=-2;
+  var triCount=2*(relCols-1)*(relRows-1)+
+    4*((relCols-1)+(relRows-1))+2;
+  var buf=new ArrayBuffer(84+triCount*50),view=new DataView(buf),off=84;
+  view.setUint32(80,triCount,true);
+  function tri(x1,y1,z1,x2,y2,z2,x3,y3,z3){
+    var ux=x2-x1,uy=y2-y1,uz=z2-z1,vx=x3-x1,vy=y3-y1,vz=z3-z1;
+    var nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+    var len=Math.hypot(nx,ny,nz)||1;
+    var vals=[nx/len,ny/len,nz/len,x1,y1,z1,x2,y2,z2,x3,y3,z3];
+    for(var k=0;k<12;k++)view.setFloat32(off+k*4,vals[k],true);
+    off+=50;
+  }
+  function P(i,j){return[i*dx,(relRows-1-j)*dy,relVal(i,j)*d.depth];}
   function B(i,j){return[i*dx,(relRows-1-j)*dy,base];}
-  var tris=[];
+  function triP(a,b,c){tri(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]);}
   for(var j=0;j<relRows-1;j++)for(var i=0;i<relCols-1;i++){
-    tris.push([P(i,j),P(i,j+1),P(i+1,j+1)]);
-    tris.push([P(i,j),P(i+1,j+1),P(i+1,j)]);
+    var yTop=(relRows-1-j)*dy,yBot=(relRows-2-j)*dy;
+    var z00=relVal(i,j)*d.depth,z10=relVal(i+1,j)*d.depth;
+    var z01=relVal(i,j+1)*d.depth,z11=relVal(i+1,j+1)*d.depth;
+    tri(i*dx,yTop,z00,i*dx,yBot,z01,(i+1)*dx,yBot,z11);
+    tri(i*dx,yTop,z00,(i+1)*dx,yBot,z11,(i+1)*dx,yTop,z10);
   }
   for(i=0;i<relCols-1;i++){
-    tris.push([P(i,relRows-1),B(i,relRows-1),B(i+1,relRows-1)]);
-    tris.push([P(i,relRows-1),B(i+1,relRows-1),P(i+1,relRows-1)]);
-    tris.push([P(i+1,0),B(i+1,0),B(i,0)]);
-    tris.push([P(i+1,0),B(i,0),P(i,0)]);
+    triP(P(i,relRows-1),B(i,relRows-1),B(i+1,relRows-1));
+    triP(P(i,relRows-1),B(i+1,relRows-1),P(i+1,relRows-1));
+    triP(P(i+1,0),B(i+1,0),B(i,0));
+    triP(P(i+1,0),B(i,0),P(i,0));
   }
   for(j=0;j<relRows-1;j++){
-    tris.push([P(0,j),B(0,j),B(0,j+1)]);
-    tris.push([P(0,j),B(0,j+1),P(0,j+1)]);
-    tris.push([P(relCols-1,j+1),B(relCols-1,j+1),B(relCols-1,j)]);
-    tris.push([P(relCols-1,j+1),B(relCols-1,j),P(relCols-1,j)]);
+    triP(P(0,j),B(0,j),B(0,j+1));
+    triP(P(0,j),B(0,j+1),P(0,j+1));
+    triP(P(relCols-1,j+1),B(relCols-1,j+1),B(relCols-1,j));
+    triP(P(relCols-1,j+1),B(relCols-1,j),P(relCols-1,j));
   }
-  tris.push([B(0,0),B(relCols-1,0),B(relCols-1,relRows-1)]);
-  tris.push([B(0,0),B(relCols-1,relRows-1),B(0,relRows-1)]);
-  var buf=new ArrayBuffer(84+tris.length*50),view=new DataView(buf);
-  view.setUint32(80,tris.length,true);
-  tris.forEach(function(tri,t){
-    var a=tri[0],b=tri[1],d=tri[2];
-    var ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2];
-    var vx=d[0]-a[0],vy=d[1]-a[1],vz=d[2]-a[2];
-    var nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
-    var len=Math.hypot(nx,ny,nz)||1,off=84+t*50;
-    [nx/len,ny/len,nz/len].concat(a,b,d).forEach(function(v,k){
-      view.setFloat32(off+k*4,v,true);
-    });
-  });
+  triP(B(0,0),B(relCols-1,0),B(relCols-1,relRows-1));
+  triP(B(0,0),B(relCols-1,relRows-1),B(0,relRows-1));
   download("anonx-relief.stl",new Blob([buf],{type:"model/stl"}));
-  $("relNote").textContent="✓ STL 3D model downloaded ("+tris.length.toLocaleString("en-US")+
-    " triangles, "+width.toFixed(0)+" × "+height.toFixed(0)+" × "+(depth+2).toFixed(1)+" mm).";
+  $("relNote").textContent="✓ Smooth high-detail STL downloaded ("+
+    triCount.toLocaleString("en-US")+" triangles, "+fmtBytes(buf.byteLength)+", "+
+    d.width.toFixed(0)+" × "+d.height.toFixed(0)+" × "+(d.depth+2).toFixed(1)+" mm).";
 });
 $("relDownload").addEventListener("click",function(){
-  if(!relGrid)return;
-  var width=clamp(num("relWidth",150),20,2000),depth=clamp(num("relDepth",4),.2,50),
-      feed=clamp(num("relFeed",1500),50,20000),safe=clamp(num("relSafe",5),.5,100),
-      invert=$("relMode").value==="invert";
-  var dx=width/(relCols-1),height=width*relRows/relCols,dy=height/(relRows-1);
-  var lines=["(ANONX IMAGE RELIEF - "+width+" x "+height.toFixed(1)+"MM, DEPTH "+depth+"MM)",
-    "(Origin: bottom-left corner. Raster carve, ball-nose bit recommended. Test on scrap.)",
+  if(!relGrid){$("relNote").textContent="Wait for the model to finish processing, then download.";return;}
+  var d=relDims(),feed=clamp(num("relFeed",1500),50,20000),
+      safe=clamp(num("relSafe",5),.5,100);
+  var dx=d.width/(relCols-1),dy=d.height/(relRows-1),tol=0.015;
+  var lines=["(ANONX IMAGE RELIEF - "+d.width+" x "+d.height.toFixed(1)+"MM, DEPTH "+d.depth+"MM)",
+    "(Origin: bottom-left corner. Smooth raster carve, ball-nose bit recommended. Test on scrap.)",
     "G21 G90 G17 G40 G49 G80","M3 S12000","G0 Z"+safe.toFixed(2)];
+  var pointCount=0;
   for(var j=0;j<relRows;j++){
     var row=relRows-1-j,y=(j*dy).toFixed(3);
-    var cols=[];for(var i=0;i<relCols;i++)cols.push(i);
-    if(j%2)cols.reverse();
-    cols.forEach(function(i,idx){
-      var g=relGrid[row*relCols+i];if(invert)g=1-g;
-      var z=-(1-g)*depth;
-      if(idx===0)lines.push("G0 X"+(i*dx).toFixed(3)+" Y"+y,"G1 Z"+z.toFixed(3)+" F"+Math.round(feed*.4));
-      else lines.push("G1 X"+(i*dx).toFixed(3)+" Y"+y+" Z"+z.toFixed(3)+" F"+Math.round(feed));
+    var zs=new Float32Array(relCols),i;
+    for(i=0;i<relCols;i++)zs[i]=-(1-relVal(i,row))*d.depth;
+    /* Douglas-Peucker per row: keep detail, drop near-straight points */
+    var keep=new Uint8Array(relCols);keep[0]=1;keep[relCols-1]=1;
+    var stack=[[0,relCols-1]];
+    while(stack.length){
+      var seg=stack.pop(),a=seg[0],b=seg[1];
+      if(b-a<2)continue;
+      var maxDev=0,maxIdx=-1;
+      for(i=a+1;i<b;i++){
+        var pred=zs[a]+(zs[b]-zs[a])*(i-a)/(b-a);
+        var dev=Math.abs(zs[i]-pred);
+        if(dev>maxDev){maxDev=dev;maxIdx=i;}
+      }
+      if(maxDev>tol&&maxIdx>0){
+        keep[maxIdx]=1;stack.push([a,maxIdx],[maxIdx,b]);
+      }
+    }
+    var kept=[];
+    for(i=0;i<relCols;i++)if(keep[i])kept.push(i);
+    if(j%2)kept.reverse();
+    kept.forEach(function(ci,idx){
+      pointCount++;
+      if(idx===0){
+        lines.push("G0 X"+(ci*dx).toFixed(3)+" Y"+y);
+        lines.push("G1 Z"+zs[ci].toFixed(3)+" F"+Math.round(feed*.4));
+      }else if(idx===1){
+        lines.push("G1 X"+(ci*dx).toFixed(3)+" Y"+y+" Z"+zs[ci].toFixed(3)+
+          " F"+Math.round(feed));
+      }else{
+        lines.push("G1 X"+(ci*dx).toFixed(3)+" Y"+y+" Z"+zs[ci].toFixed(3));
+      }
     });
     lines.push("G0 Z"+safe.toFixed(2));
   }
   lines.push("M5","M2");
   download("anonx-relief.nc",new Blob([lines.join("\n")],{type:"text/plain"}));
-  $("relNote").textContent="✓ Relief G-code downloaded ("+lines.length+" lines). Check it in your controller and test on scrap.";
+  $("relNote").textContent="✓ Relief G-code downloaded ("+lines.length.toLocaleString("en-US")+
+    " lines, "+pointCount.toLocaleString("en-US")+" carve points, stepover "+dy.toFixed(2)+
+    " mm). Check it in your controller and test on scrap.";
 });
 relSample();
+
 
 /* ---------- 3. Password ---------- */
 var pwSets={upper:"ABCDEFGHJKLMNPQRSTUVWXYZ",lower:"abcdefghijkmnpqrstuvwxyz",
