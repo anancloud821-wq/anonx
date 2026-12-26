@@ -202,9 +202,16 @@ canvas.preview{width:100%;height:auto;aspect-ratio:900/340;display:block;margin-
 .relief-previews figcaption{font-family:var(--mono);font-size:10.5px;letter-spacing:.13em;color:var(--muted);
   text-transform:uppercase;margin-bottom:7px}
 .relief-previews canvas{width:100%;height:230px;display:block;border:1px solid var(--line);border-radius:14px;background:#010612}
-#rel3d{cursor:grab;touch-action:none;border-color:rgba(56,225,255,.4)}
+.rel3d-wrap{position:relative;height:230px;cursor:grab;touch-action:none;
+  -webkit-tap-highlight-color:transparent}
+.relief-previews .rel3d-wrap canvas{position:absolute;inset:0;width:100%;height:100%}
+#rel3d{border-color:rgba(56,225,255,.4)}
+#rel3dFallback{border-color:rgba(61,255,143,.45)}
+.rel3d-wrap:active{cursor:grabbing}
+.rel-renderer-note{font-family:var(--mono);font-size:11px;line-height:1.55;color:var(--muted);
+  margin-top:7px;min-height:17px}
+.rel-renderer-note b{color:var(--lime)}
 #relHeight{object-fit:contain}
-#rel3d:active{cursor:grabbing}
 .relief-original{width:100%;height:230px;object-fit:contain;display:none;border:1px solid var(--line);
   border-radius:14px;background:#010612}
 .relief-empty{height:230px;display:grid;place-items:center;text-align:center;padding:16px;
@@ -315,7 +322,8 @@ footer a{color:var(--cyan);text-decoration:none;word-break:break-all}
   .relief-previews{grid-template-columns:1fr 1fr}
   .relief-previews figure:last-child{grid-column:span 2}
   .relief-previews canvas{height:150px}
-  #rel3d{height:270px}
+  .rel3d-wrap{height:270px}
+  .relief-previews .rel3d-wrap canvas{height:100%}
   .relief-original,.relief-empty{height:150px}
   .chip-float.b{bottom:88px}
 }
@@ -480,7 +488,12 @@ footer a{color:var(--cyan);text-decoration:none;word-break:break-all}
           <figure><figcaption>Heightmap (smooth)</figcaption>
             <canvas id="relHeight" width="440" height="340" aria-label="Heightmap preview"></canvas></figure>
           <figure><figcaption>3D model — drag to rotate, scroll / pinch to zoom</figcaption>
-            <canvas id="rel3d" width="760" height="520" aria-label="Rotatable 3D relief model preview"></canvas></figure>
+            <div class="rel3d-wrap" id="rel3dWrap">
+              <canvas id="rel3d" width="760" height="520" aria-label="Rotatable 3D relief model preview"></canvas>
+              <canvas id="rel3dFallback" width="760" height="520" hidden
+                aria-label="Rotatable 3D relief model preview (compatibility mode)"></canvas>
+            </div>
+            <div class="rel-renderer-note" id="relRendererNote" aria-live="polite">Loading 3D preview…</div></figure>
         </div>
         <div class="tool-actions">
           <button type="button" class="tool-btn" id="relStl">⬇ DOWNLOAD STL (3D MODEL)</button>
@@ -883,6 +896,14 @@ var relGrid=null,relRows=0,relCols=0,relIsSample=true;
 var relSourceCanvas=null,relPhotoUrl=null;
 var relYaw=-0.65,relPitch=0.92,relZoom=1,relLastTouch=0,relVisible=false;
 var relProcessToken=0,relDebounce=null,relInvert=false;
+/* Renderer state: "pending" -> "webgl" or "2d" (software fallback).
+   Some in-app browsers (e.g. WhatsApp on Android) block WebGL or return a
+   context that silently paints nothing, so the preview must never depend
+   on WebGL alone. ?relief2d=1 forces the fallback (used for testing). */
+var relRenderer="pending",relSoftMesh=null,relGLVerified=false,relLastDraw=0;
+var relForce2D=/[?&]relief2d=1(?:&|$)/.test(location.search)||
+  window.__ANONX_FORCE_2D__===true;
+function relSetRendererNote(html){var n=$("relRendererNote");if(n)n.innerHTML=html;}
 
 function relSyncLabels(){
   $("relSmoothVal").textContent=$("relSmooth").value;
@@ -1000,6 +1021,7 @@ function relComputeFromCanvas(srcCanvas){
   out.textContent="Processing high-detail relief — smoothing and enhancing…";
   setTimeout(function(){
     if(token!==relProcessToken)return;
+    try{
     var detail=parseInt($("relRes").value,10)||256;
     var srcLong=Math.max(srcCanvas.width,srcCanvas.height);
     var longTarget=Math.min(detail,Math.max(160,srcLong));
@@ -1028,6 +1050,15 @@ function relComputeFromCanvas(srcCanvas){
     relCols=cols;relRows=rows;
     relGrid=relProcess(raw,cols,rows);
     relRender();
+    }catch(err){
+      var msg="✕ This photo could not be processed on this device ("+
+        (err&&err.message?err.message:"unknown error")+
+        "). Try a smaller JPG/PNG photo, or lower the Detail setting.";
+      out.classList.add("err");out.textContent=msg;
+      $("relNote").textContent=msg;
+      relSetRendererNote("<b>3D preview:</b> processing failed — see the message below the preview.");
+      if(relGrid)relDraw3D(); /* keep the previous model visible, never blank */
+    }
   },30);
 }
 function relScheduleRecompute(){
@@ -1084,17 +1115,49 @@ function relRender(){
   relDraw3D();
 }
 
-/* smooth-shaded WebGL preview with real normals, specular + rim light */
-var relGL=null,relGLProg=null,relMesh=null,relGLFailed=false;
+/* Smooth-shaded WebGL preview with real normals, specular + rim light.
+   If WebGL is missing, blocked, loses its context, errors, or paints
+   nothing (all seen in Android in-app browsers), a shaded 2D-canvas
+   software renderer on a second canvas takes over automatically, so
+   the 3D preview always shows and can always be dragged. */
+var relGL=null,relGLProg=null,relMesh=null,relGLFailed=false,relGLListeners=false;
+function relActivateFallback(reason){
+  if(relRenderer==="2d")return;
+  relRenderer="2d";relGLFailed=true;relGLVerified=false;
+  var glCanvas=$("rel3d"),fb=$("rel3dFallback");
+  if(glCanvas)glCanvas.hidden=true;
+  if(fb)fb.hidden=false;
+  relSetRendererNote("<b>3D preview ready</b> (compatibility mode"+(reason?": "+reason:"")+
+    ") — drag to rotate, pinch to zoom.");
+  if(relGrid&&!relSoftMesh)relBuildSoftMesh();
+}
 function relInitGL(){
-  if(relGL||relGLFailed)return relGL;
+  if(relForce2D)return null;
+  if(relGL&&!(relGL.isContextLost&&relGL.isContextLost()))return relGL;
+  if(relGLFailed)return null;
   var c=$("rel3d"),gl=null;
-  try{gl=c.getContext("webgl",{antialias:true,alpha:false})||
+  if(!relGLListeners){
+    relGLListeners=true;
+    c.addEventListener("webglcontextlost",function(e){
+      e.preventDefault();
+      relActivateFallback("graphics context was lost");
+      relDraw3D();
+    },false);
+    c.addEventListener("webglcontextcreationerror",function(){
+      relActivateFallback("WebGL is blocked in this browser");
+      relDraw3D();
+    },false);
+  }
+  try{gl=c.getContext("webgl",{antialias:true,alpha:false,powerPreference:"low-power"})||
          c.getContext("experimental-webgl",{antialias:true,alpha:false});}catch(e){}
   if(!gl){relGLFailed=true;return null;}
+  if(gl.isContextLost&&gl.isContextLost()){relGLFailed=true;return null;}
   function shader(type,src){
-    var sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);
-    return gl.getShaderParameter(sh,gl.COMPILE_STATUS)?sh:null;
+    var sh=gl.createShader(type);
+    if(!sh)return null;
+    gl.shaderSource(sh,src);gl.compileShader(sh);
+    if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS)){gl.deleteShader(sh);return null;}
+    return sh;
   }
   var vs=shader(gl.VERTEX_SHADER,
     "attribute vec3 aPos;attribute vec3 aNorm;attribute vec3 aColor;"+
@@ -1116,6 +1179,7 @@ function relInitGL(){
   var prog=gl.createProgram();
   gl.attachShader(prog,vs);gl.attachShader(prog,fs);gl.linkProgram(prog);
   if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){relGLFailed=true;return null;}
+  if(gl.getError()!==gl.NO_ERROR){relGLFailed=true;return null;}
   relGL=gl;relGLProg=prog;
   gl.getExtension("OES_element_index_uint");
   return gl;
@@ -1129,12 +1193,22 @@ function relColorAt(t,ao){
   return c;
 }
 function relBuildMesh(){
-  var gl=relInitGL();
-  if(!gl||!relGrid)return;
+  if(!relGrid)return;
+  relSoftMesh=null; /* grid changed: software mesh must be rebuilt */
+  relGLVerified=false;
+  var gl=relRenderer==="2d"?null:relInitGL();
+  if(!gl){
+    relBuildSoftMesh();
+    relActivateFallback(relForce2D?"":"WebGL unavailable in this browser");
+    return;
+  }
   var d=relDims(),maxDim=Math.max(d.width,d.height);
   var aw=d.width/maxDim,ah=d.height/maxDim;
   var zScale=clamp(d.depth/maxDim*4,.07,.34);
   var step=Math.max(1,Math.ceil(Math.max(relCols,relRows)/288));
+  /* stay under the 16-bit index limit so devices without
+     OES_element_index_uint still draw instead of showing blank */
+  while((Math.ceil(relCols/step)+1)*(Math.ceil(relRows/step)+1)>60000)step++;
   var colsIdx=[],rowsIdx=[],i,j;
   for(i=0;i<relCols;i+=step)colsIdx.push(i);
   if(colsIdx[colsIdx.length-1]!==relCols-1)colsIdx.push(relCols-1);
@@ -1189,29 +1263,180 @@ function relBuildMesh(){
     verts.push(p[0],p[1],base,0,0,-1,sideCol[0],sideCol[1],sideCol[2]);
   });
   indices.push(bStart,bStart+2,bStart+1,bStart,bStart+3,bStart+2);
-  if(relMesh){gl.deleteBuffer(relMesh.vbo);gl.deleteBuffer(relMesh.ibo);}
+  if(relMesh){gl.deleteBuffer(relMesh.vbo);gl.deleteBuffer(relMesh.ibo);relMesh=null;}
   var vbo=gl.createBuffer(),ibo=gl.createBuffer();
+  if(!vbo||!ibo){relBuildSoftMesh();relActivateFallback("graphics memory unavailable");return;}
   gl.bindBuffer(gl.ARRAY_BUFFER,vbo);
   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.STATIC_DRAW);
   var use32=verts.length/9>65535;
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ibo);
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,
     use32?new Uint32Array(indices):new Uint16Array(indices),gl.STATIC_DRAW);
+  if(gl.getError()!==gl.NO_ERROR||(gl.isContextLost&&gl.isContextLost())){
+    relBuildSoftMesh();relActivateFallback("graphics error while building the model");return;
+  }
   relMesh={vbo:vbo,ibo:ibo,count:indices.length,use32:use32};
+}
+/* ---- software 3D renderer (2D canvas, painter's algorithm) ----
+   Same model, colours and lighting as the WebGL path, downsampled to a
+   phone-friendly grid. Used whenever WebGL cannot be trusted. */
+function relBuildSoftMesh(){
+  if(!relGrid)return;
+  var d=relDims(),maxDim=Math.max(d.width,d.height);
+  var aw=d.width/maxDim,ah=d.height/maxDim;
+  var zScale=clamp(d.depth/maxDim*4,.07,.34);
+  var step=Math.max(1,Math.ceil(Math.max(relCols,relRows)/96));
+  var colsIdx=[],rowsIdx=[],i,j,q,r;
+  for(i=0;i<relCols;i+=step)colsIdx.push(i);
+  if(colsIdx[colsIdx.length-1]!==relCols-1)colsIdx.push(relCols-1);
+  for(j=0;j<relRows;j+=step)rowsIdx.push(j);
+  if(rowsIdx[rowsIdx.length-1]!==relRows-1)rowsIdx.push(relRows-1);
+  var nc=colsIdx.length,nr=rowsIdx.length;
+  var vx=new Float32Array(nc*nr),vy=new Float32Array(nc*nr),
+      vz=new Float32Array(nc*nr),vv=new Float32Array(nc*nr);
+  for(r=0;r<nr;r++)for(q=0;q<nc;q++){
+    i=colsIdx[q];j=rowsIdx[r];
+    var idx=r*nc+q,v=relVal(i,j);
+    vx[idx]=(i/(relCols-1)-.5)*aw;
+    vy[idx]=(j/(relRows-1)-.5)*ah;
+    vz[idx]=v*zScale;vv[idx]=v;
+  }
+  var quads=[];
+  function addQuad(a,b,c,e,baseCol,nx,ny,nz){
+    quads.push({a:a,b:b,c:c,d:e,col:baseCol,nx:nx,ny:ny,nz:nz,depth:0});
+  }
+  for(r=0;r<nr-1;r++)for(q=0;q<nc-1;q++){
+    var a=r*nc+q,b=a+1,e=a+nc,f=e+1;
+    /* face normal from the two surface tangents */
+    var ux=vx[b]-vx[a],uy=vy[b]-vy[a],uz=vz[b]-vz[a];
+    var wx=vx[e]-vx[a],wy=vy[e]-vy[a],wz=vz[e]-vz[a];
+    var nx=uy*wz-uz*wy,ny=uz*wx-ux*wz,nz=ux*wy-uy*wx;
+    var len=Math.hypot(nx,ny,nz)||1;
+    var avgV=(vv[a]+vv[b]+vv[e]+vv[f])/4;
+    addQuad(a,b,f,e,relColorAt(avgV,1),nx/len,ny/len,nz/len);
+  }
+  /* slab sides down to a base, so it reads as a solid carved block */
+  var base=-0.045,sideCol=[0.04,0.16,0.28];
+  var extraX=[],extraY=[],extraZ=[];
+  function baseVert(idx){
+    extraX.push(vx[idx]);extraY.push(vy[idx]);extraZ.push(base);
+    return nc*nr+extraX.length-1;
+  }
+  function side(idx1,idx2,nx,ny){
+    addQuad(idx1,idx2,baseVert(idx2),baseVert(idx1),sideCol,nx,ny,0);
+  }
+  for(q=0;q<nc-1;q++){
+    side(q+1,q,0,-1);                              /* top edge */
+    side((nr-1)*nc+q,(nr-1)*nc+q+1,0,1);           /* bottom edge */
+  }
+  for(r=0;r<nr-1;r++){
+    side(r*nc,(r+1)*nc,-1,0);                      /* left edge */
+    side((r+1)*nc+nc-1,r*nc+nc-1,1,0);             /* right edge */
+  }
+  var total=nc*nr+extraX.length;
+  var X=new Float32Array(total),Y=new Float32Array(total),Z=new Float32Array(total);
+  X.set(vx);Y.set(vy);Z.set(vz);
+  for(i=0;i<extraX.length;i++){X[nc*nr+i]=extraX[i];Y[nc*nr+i]=extraY[i];Z[nc*nr+i]=extraZ[i];}
+  relSoftMesh={x:X,y:Y,z:Z,quads:quads,aw:aw,ah:ah,zScale:zScale,
+    sx:new Float32Array(total),sy:new Float32Array(total),dep:new Float32Array(total)};
+}
+function relDraw2D(){
+  var wrap=$("rel3dWrap"),c=$("rel3dFallback");
+  if(!wrap||!c||!relGrid)return;
+  if(!relSoftMesh)relBuildSoftMesh();
+  if(!relSoftMesh)return;
+  var cssW=wrap.clientWidth||c.clientWidth||320;
+  var cssH=wrap.clientHeight||c.clientHeight||270;
+  var dpr=Math.min(1.75,window.devicePixelRatio||1);
+  var W=Math.max(2,Math.round(cssW*dpr)),H=Math.max(2,Math.round(cssH*dpr));
+  if(c.width!==W||c.height!==H){c.width=W;c.height=H;}
+  var ctx=c.getContext("2d");
+  if(!ctx){
+    relSetRendererNote("<b>3D preview could not start</b> in this browser — "+
+      "the heightmap above still shows your relief, and STL / .NC download still work.");
+    return;
+  }
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  var bg=ctx.createRadialGradient(cssW/2,cssH*0.42,10,cssW/2,cssH/2,Math.max(cssW,cssH)*0.72);
+  bg.addColorStop(0,"#06283f");bg.addColorStop(0.55,"#02101f");bg.addColorStop(1,"#010612");
+  ctx.fillStyle=bg;ctx.fillRect(0,0,cssW,cssH);
+  var m=relSoftMesh;
+  var cy=Math.cos(relYaw),sy=Math.sin(relYaw),cp=Math.cos(relPitch),sp=Math.sin(relPitch);
+  var extX=Math.sqrt(m.aw*m.aw+m.ah*m.ah);
+  var extY=(extX*cp+(m.zScale+0.05)*sp)*0.78;
+  var px=relZoom*Math.min(0.96*cssW/extX,0.96*cssH/extY);
+  var cx=cssW/2,cyS=cssH/2,i;
+  for(i=0;i<m.x.length;i++){
+    var x=m.x[i],y=m.y[i],z=m.z[i];
+    m.sx[i]=cx+px*(cy*x-sy*y);
+    m.sy[i]=cyS-px*(-cp*(sy*x+cy*y)+sp*z);
+    m.dep[i]=sp*(sy*x+cy*y)+cp*z; /* larger = nearer the viewer */
+  }
+  /* soft ground shadow */
+  ctx.fillStyle="rgba(0,0,0,.45)";
+  ctx.beginPath();
+  ctx.ellipse(cx,cyS+px*extY*0.46,px*extX*0.42,px*extY*0.16,0,0,6.29);
+  ctx.fill();
+  var quads=m.quads;
+  for(i=0;i<quads.length;i++){
+    var qd=quads[i];
+    qd.depth=(m.dep[qd.a]+m.dep[qd.b]+m.dep[qd.c]+m.dep[qd.d])/4;
+  }
+  quads.sort(function(p1,p2){return p1.depth-p2.depth;}); /* far first */
+  var lx=-0.5,ly=0.75,lz=0.65,llen=Math.hypot(lx,ly,lz);
+  lx/=llen;ly/=llen;lz/=llen;
+  var hx=lx,hy=ly,hz=lz+1,hn=Math.hypot(hx,hy,hz);hx/=hn;hy/=hn;hz/=hn;
+  ctx.lineJoin="round";
+  for(i=0;i<quads.length;i++){
+    var q2=quads[i];
+    /* model normal -> view normal (same rotation as the WebGL path) */
+    var nx=cy*q2.nx-sy*q2.ny;
+    var ny=-cp*sy*q2.nx-cp*cy*q2.ny+sp*q2.nz;
+    var nz=sp*sy*q2.nx+sp*cy*q2.ny+cp*q2.nz;
+    var diff=Math.max(nx*lx+ny*ly+nz*lz,0);
+    var spec=Math.pow(Math.max(nx*hx+ny*hy+nz*hz,0),46)*0.38;
+    var rim=Math.pow(1-Math.max(nz,0),3)*0.20;
+    var shade=0.34+0.88*diff;
+    var rr=clamp(Math.round(255*(q2.col[0]*shade+spec+rim*0.35)),0,255);
+    var gg=clamp(Math.round(255*(q2.col[1]*shade+spec+rim*0.85)),0,255);
+    var bb=clamp(Math.round(255*(q2.col[2]*shade+spec+rim)),0,255);
+    var fill="rgb("+rr+","+gg+","+bb+")";
+    ctx.fillStyle=fill;ctx.strokeStyle=fill;ctx.lineWidth=1;
+    ctx.beginPath();
+    ctx.moveTo(m.sx[q2.a],m.sy[q2.a]);
+    ctx.lineTo(m.sx[q2.b],m.sy[q2.b]);
+    ctx.lineTo(m.sx[q2.c],m.sy[q2.c]);
+    ctx.lineTo(m.sx[q2.d],m.sy[q2.d]);
+    ctx.closePath();ctx.fill();ctx.stroke();
+  }
+  relLastDraw=performance.now();
+}
+function relSizeGLCanvas(c){
+  var wrap=$("rel3dWrap");
+  var cssW=(wrap&&wrap.clientWidth)||c.clientWidth||0;
+  var cssH=(wrap&&wrap.clientHeight)||c.clientHeight||0;
+  if(cssW<2||cssH<2)return false; /* not laid out yet; IO/resize will retry */
+  var dpr=Math.min(2,window.devicePixelRatio||1);
+  var W=Math.round(cssW*dpr),H=Math.round(cssH*dpr);
+  if(c.width!==W||c.height!==H){c.width=W;c.height=H;}
+  return true;
 }
 function relDraw3D(){
   var c=$("rel3d");if(!c||!relGrid)return;
-  var dpr=Math.min(2,window.devicePixelRatio||1);
-  var W=Math.round(c.clientWidth*dpr),H=Math.round(c.clientHeight*dpr);
-  if(W>0&&H>0&&(c.width!==W||c.height!==H)){c.width=W;c.height=H;}
+  try{
+  if(relRenderer==="2d"||relForce2D){
+    if(relRenderer!=="2d")relActivateFallback("");
+    relDraw2D();return;
+  }
+  if(!relSizeGLCanvas(c))return;
   var gl=relInitGL();
   if(!gl||!relMesh){
-    /* fallback: show the smooth heightmap if WebGL is unavailable */
-    var ctx=c.getContext("2d");
-    if(ctx){ctx.fillStyle="#010612";ctx.fillRect(0,0,c.width,c.height);
-      ctx.imageSmoothingEnabled=true;
-      ctx.drawImage($("relHeight"),0,0,c.width,c.height);}
-    return;
+    relActivateFallback("WebGL unavailable in this browser");
+    relDraw2D();return;
+  }
+  if(gl.isContextLost&&gl.isContextLost()){
+    relActivateFallback("graphics context was lost");
+    relDraw2D();return;
   }
   gl.viewport(0,0,c.width,c.height);
   gl.clearColor(0.004,0.024,0.07,1);
@@ -1248,9 +1473,48 @@ function relDraw3D(){
   });
   gl.drawElements(gl.TRIANGLES,relMesh.count,
     relMesh.use32?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,0);
+  if(gl.getError()!==gl.NO_ERROR||(gl.isContextLost&&gl.isContextLost())){
+    relActivateFallback("graphics error while drawing");
+    relDraw2D();return;
+  }
+  if(!relGLVerified){
+    /* Some in-app browsers accept every WebGL call yet paint nothing.
+       Sample the middle of the frame (the model always covers it):
+       if every pixel is exactly the clear colour, switch to the
+       software renderer instead of leaving a blank box. */
+    var pix=new Uint8Array(4),painted=false,fx,fy;
+    var fracs=[0.32,0.41,0.5,0.59,0.68];
+    for(fy=0;fy<fracs.length&&!painted;fy++)
+      for(fx=0;fx<fracs.length;fx++){
+        gl.readPixels(Math.floor(c.width*fracs[fx]),Math.floor(c.height*fracs[fy]),
+          1,1,gl.RGBA,gl.UNSIGNED_BYTE,pix);
+        if(Math.abs(pix[0]-1)+Math.abs(pix[1]-6)+Math.abs(pix[2]-18)>9){painted=true;break;}
+      }
+    if(gl.getError()!==gl.NO_ERROR||!painted){
+      relActivateFallback("WebGL painted nothing in this browser");
+      relDraw2D();return;
+    }
+    relGLVerified=true;
+    if(relRenderer!=="webgl"){
+      relRenderer="webgl";
+      relSetRendererNote("<b>3D preview ready</b> — drag to rotate, pinch or scroll to zoom.");
+    }
+  }
+  relLastDraw=performance.now();
+  }catch(err){
+    try{
+      relActivateFallback("graphics error");
+      relDraw2D();
+    }catch(err2){
+      relSetRendererNote("<b>3D preview could not start</b> in this browser — "+
+        "the heightmap above still shows your relief, and STL / .NC download still work.");
+    }
+  }
 }
 (function(){
-  var c=$("rel3d"),pointers={},lastPinch=0;
+  /* gestures live on the wrapper so they work on whichever canvas
+     (WebGL or software fallback) is currently visible */
+  var c=$("rel3dWrap"),pointers={},lastPinch=0;
   function touch(){relLastTouch=performance.now();}
   c.addEventListener("pointerdown",function(e){
     touch();pointers[e.pointerId]={x:e.clientX,y:e.clientY};
@@ -1283,11 +1547,21 @@ function relDraw3D(){
     touch();relYaw=-0.65;relPitch=0.92;relZoom=1;relDraw3D();
   });
   addEventListener("resize",relDraw3D);
+  addEventListener("orientationchange",function(){setTimeout(relDraw3D,120);});
+  document.addEventListener("visibilitychange",function(){
+    if(!document.hidden)relDraw3D(); /* repaint after returning to the tab/app */
+  });
+  if(window.ResizeObserver){
+    new ResizeObserver(function(){relDraw3D();}).observe(c);
+  }
   if(window.IntersectionObserver){
     new IntersectionObserver(function(entries){
       relVisible=entries[0].isIntersecting;
+      /* (re)draw as soon as the preview scrolls into view: covers
+         canvases that had no size / were not painted at page load */
+      if(relVisible)relDraw3D();
     },{threshold:0.05}).observe(c);
-  }else relVisible=true;
+  }else{relVisible=true;relDraw3D();}
   if(!matchMedia("(prefers-reduced-motion: reduce)").matches){
     var lastT=performance.now();
     (function spin(now){
@@ -1295,6 +1569,7 @@ function relDraw3D(){
       var dt=Math.min(50,now-lastT);lastT=now;
       if(document.hidden||!relVisible||!relGrid)return;
       if(now-relLastTouch<4500)return; /* pause while/after the user drags */
+      if(relRenderer==="2d"&&now-relLastDraw<34)return; /* ~30fps software render */
       relYaw+=dt*0.00016;
       relDraw3D();
     })(lastT);
