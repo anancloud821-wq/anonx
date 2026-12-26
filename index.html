@@ -197,6 +197,18 @@ h2 .hl{color:var(--cyan)}
 .strength-label b{color:var(--lime)}
 canvas.preview{width:100%;height:auto;aspect-ratio:900/340;display:block;margin-top:16px;border:1px solid var(--cyan-dim);
   border-radius:14px;background:radial-gradient(600px 300px at 50% 40%,rgba(0,80,130,.25),rgba(1,6,18,.96))}
+#ggCanvas{aspect-ratio:900/470}
+.shape-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:9px;margin-bottom:16px}
+.shape-btn{display:flex;flex-direction:column;align-items:center;gap:5px;padding:11px 4px 9px;min-height:74px;
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;color:var(--muted);
+  background:rgba(56,225,255,.04);border:1px solid var(--line);border-radius:14px}
+.shape-btn svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.shape-btn:hover{color:var(--cyan);border-color:var(--cyan-dim)}
+.shape-btn[aria-pressed="true"]{color:var(--cyan);border-color:var(--cyan);background:rgba(56,225,255,.14);
+  box-shadow:0 0 16px rgba(56,225,255,.22)}
+.gg-group{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:#7ddcff;text-transform:uppercase;margin:18px 0 10px}
+.gg-group:first-of-type{margin-top:2px}
+@media (max-width:560px){.shape-grid{grid-template-columns:repeat(4,1fr)}.shape-btn{font-size:10px;min-height:70px}}
 .relief-previews{display:grid;grid-template-columns:1fr 1fr 1.7fr;gap:13px;margin-top:16px}
 .relief-previews figure{margin:0;min-width:0}
 .relief-previews figcaption{font-family:var(--mono);font-size:10.5px;letter-spacing:.13em;color:var(--muted);
@@ -331,6 +343,48 @@ footer a{color:var(--cyan);text-decoration:none;word-break:break-all}
   *,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important}
   html{scroll-behavior:auto}
 }
+
+/* ---------- professional polish: restrained, clean, studio-like ---------- */
+:root{--cyan:#45b8d4;--cyan-dim:rgba(69,184,212,.35);--violet:#7c86a8;--pink:#c46a8a;
+  --amber:#c99a4a;--lime:#4cc38a;--muted:#9fb0c3;--line:rgba(148,175,205,.15)}
+.nebula{background:linear-gradient(180deg,#05080f,#070c16 55%,#05080f)}
+#stars{opacity:.35}
+.logo-mark{filter:none}
+.online i{animation:none;box-shadow:none}
+h1{letter-spacing:-.01em}
+h1 .l2{background:none;-webkit-background-clip:initial;background-clip:initial;color:var(--cyan)}
+.cursor{box-shadow:none}
+.btn,.tool-btn{border-radius:10px;box-shadow:none;letter-spacing:.05em}
+.btn:hover{transform:none}
+.btn-primary{background:#2e9fc4;color:#fff}
+.tool-btn{background:#2e9fc4;color:#fff}
+.btn-wa{background:#1da851;box-shadow:none}
+.btn-ghost{box-shadow:inset 0 0 0 1px var(--cyan-dim)}
+.stat,.skill,.contact-card{border-radius:12px}
+.portrait::before{opacity:.28;filter:blur(60px)}
+.portrait figure{border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.chip-float{letter-spacing:.1em;background:rgba(8,13,24,.72);border-color:rgba(148,175,205,.35);color:#d7e5f2}
+.about-card{border-radius:16px;border-color:var(--line);
+  background:linear-gradient(180deg,rgba(13,20,36,.92),rgba(8,12,24,.94))}
+.jump-row a{border-radius:8px;color:#cfe3ee;border-color:var(--line);background:rgba(255,255,255,.03)}
+.tool-card{border-radius:16px;background:linear-gradient(180deg,rgba(12,18,32,.94),rgba(7,11,22,.96))}
+.tool-card::before{background:rgba(69,184,212,.55);height:1px;opacity:1}
+.tool-card h3{letter-spacing:.02em}
+.cat{color:var(--muted);border-color:var(--line);background:rgba(255,255,255,.03)}
+.field input,.field select,.field textarea{border-radius:9px;border-color:rgba(148,175,205,.28)}
+.field input:focus,.field select:focus,.field textarea:focus{box-shadow:0 0 0 1px var(--cyan)}
+.upload-box{border-radius:12px;border:1.5px dashed rgba(69,184,212,.45);background:rgba(69,184,212,.04)}
+.toggle-btn,.shape-btn{border-radius:10px}
+.shape-btn[aria-pressed="true"]{box-shadow:none;background:rgba(69,184,212,.12)}
+.tool-btn.ghost{box-shadow:inset 0 0 0 1px rgba(148,175,205,.35);color:#cfe3ee;background:rgba(255,255,255,.03)}
+.tool-output{border-color:rgba(148,175,205,.25);background:rgba(6,10,18,.7);color:#d9e6f2;border-radius:10px}
+canvas.preview{border-radius:12px;border-color:rgba(148,175,205,.28);
+  background:radial-gradient(600px 300px at 50% 40%,rgba(40,60,85,.28),rgba(6,10,18,.96))}
+.relief-previews canvas,.relief-original,.relief-empty{border-radius:12px}
+#rel3d{border-color:rgba(148,175,205,.35)}
+#rel3dFallback{border-color:rgba(148,175,205,.35)}
+#waBtn{box-shadow:0 10px 28px rgba(0,0,0,.45)}
+#waLabel{box-shadow:0 10px 28px rgba(0,0,0,.4)}
 </style>
 </head>
 <body>
@@ -429,28 +483,58 @@ footer a{color:var(--cyan);text-decoration:none;word-break:break-all}
 
       <!-- 1 G-CODE GENERATOR -->
       <article class="tool-card wide" id="tool-gcode">
-        <div class="tool-head"><h3>G-Code Generator</h3><span class="cat cat-cnc">CNC</span></div>
-        <p class="tool-desc">Pick a shape, set size and depth — get ready-to-run CNC G-code (.nc) with a live preview. Origin is the shape centre.</p>
-        <div class="fields cols4">
-          <div class="field"><label for="ggShape">Shape</label>
-            <select id="ggShape"><option value="circle">Circle</option><option value="square">Square</option>
-            <option value="triangle">Triangle</option><option value="hexagon">Hexagon</option>
-            <option value="star">Star</option><option value="heart">Heart</option></select></div>
-          <div class="field"><label for="ggSize">Size (mm)</label><input id="ggSize" type="number" value="100" min="5" max="2000" step="1"></div>
-          <div class="field"><label for="ggDepth">Depth (mm)</label><input id="ggDepth" type="number" value="3" min="0.1" max="100" step="0.1"></div>
-          <div class="field"><label for="ggStep">Stepdown (mm)</label><input id="ggStep" type="number" value="1.5" min="0.1" max="50" step="0.1"></div>
-          <div class="field"><label for="ggFeed">Feed (mm/min)</label><input id="ggFeed" type="number" value="1200" min="10" max="20000" step="10"></div>
-          <div class="field"><label for="ggPlunge">Plunge (mm/min)</label><input id="ggPlunge" type="number" value="300" min="10" max="5000" step="10"></div>
-          <div class="field"><label for="ggRpm">Spindle (RPM)</label><input id="ggRpm" type="number" value="12000" min="0" max="60000" step="500"></div>
-          <div class="field"><label for="ggSafe">Safe Z (mm)</label><input id="ggSafe" type="number" value="5" min="0.5" max="100" step="0.5"></div>
+        <div class="tool-head"><h3>2D Shape → G-Code</h3><span class="cat cat-cnc">CNC</span></div>
+        <p class="tool-desc">Make your own 2D shape with exact custom sizes in mm — circle, square, star and more. Set the tool and cut side, preview it, then download ready-to-run G-code (.nc). Origin (0,0) is the shape centre.</p>
+        <div class="shape-grid" id="ggShapes" role="group" aria-label="Choose a shape">
+          <button type="button" class="shape-btn" data-shape="circle" aria-pressed="true"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="13"/></svg>Circle</button>
+          <button type="button" class="shape-btn" data-shape="rectangle" aria-pressed="false"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="6" y="11" width="28" height="18"/></svg>Square / Rect</button>
+          <button type="button" class="shape-btn" data-shape="triangle" aria-pressed="false"><svg viewBox="0 0 40 40" aria-hidden="true"><polygon points="20,7 34,32 6,32"/></svg>Triangle</button>
+          <button type="button" class="shape-btn" data-shape="pentagon" aria-pressed="false"><svg viewBox="0 0 40 40" aria-hidden="true"><polygon points="20,6 33,16 28,32 12,32 7,16"/></svg>Pentagon</button>
+          <button type="button" class="shape-btn" data-shape="hexagon" aria-pressed="false"><svg viewBox="0 0 40 40" aria-hidden="true"><polygon points="20,6 32,13 32,27 20,34 8,27 8,13"/></svg>Hexagon</button>
+          <button type="button" class="shape-btn" data-shape="star" aria-pressed="false"><svg viewBox="0 0 40 40" aria-hidden="true"><polygon points="20,5 24,15 35,15 26,22 29,33 20,26 11,33 14,22 5,15 16,15"/></svg>Star</button>
+          <button type="button" class="shape-btn" data-shape="ellipse" aria-pressed="false"><svg viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="20" cy="20" rx="15" ry="10"/></svg>Ellipse</button>
+          <button type="button" class="shape-btn" data-shape="rounded" aria-pressed="false"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="6" y="10" width="28" height="20" rx="7"/></svg>Rounded Rect</button>
+          <button type="button" class="shape-btn" data-shape="slot" aria-pressed="false"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="14" width="30" height="12" rx="6"/></svg>Slot</button>
+          <button type="button" class="shape-btn" data-shape="ring" aria-pressed="false"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="13"/><circle cx="20" cy="20" r="6"/></svg>Ring</button>
+          <button type="button" class="shape-btn" data-shape="heart" aria-pressed="false"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 33C8 24 6 15 11 10c4-4 9-1 9 3 0-4 5-7 9-3 5 5 3 14-9 23z"/></svg>Heart</button>
         </div>
-        <canvas class="preview" id="ggCanvas" width="900" height="340" aria-label="G-code toolpath preview"></canvas>
+        <p class="gg-group">Custom size (mm)</p>
+        <div class="fields cols4">
+          <div class="field" id="ggWField"><label for="ggW" id="ggWLabel">Diameter (mm)</label><input id="ggW" type="number" value="100" min="2" max="3000" step="1" inputmode="decimal"></div>
+          <div class="field" id="ggHField"><label for="ggH" id="ggHLabel">Height (mm)</label><input id="ggH" type="number" value="80" min="2" max="3000" step="1" inputmode="decimal"></div>
+          <div class="field" id="ggInnerField"><label for="ggInner">Inner Ø (mm)</label><input id="ggInner" type="number" value="50" min="2" max="3000" step="1" inputmode="decimal"></div>
+          <div class="field" id="ggCornerField"><label for="ggCorner">Corner radius (mm)</label><input id="ggCorner" type="number" value="10" min="0" max="1000" step="1" inputmode="decimal"></div>
+          <div class="field" id="ggSidesField"><label for="ggSides" id="ggSidesLabel">Sides</label><input id="ggSides" type="number" value="5" min="3" max="24" step="1" inputmode="numeric"></div>
+          <div class="field" id="ggStarField"><label for="ggStarInner">Star inner (%)</label><input id="ggStarInner" type="number" value="45" min="15" max="85" step="1" inputmode="numeric"></div>
+          <div class="field"><label for="ggRotate">Rotate (°)</label><input id="ggRotate" type="number" value="0" min="-360" max="360" step="5" inputmode="decimal"></div>
+        </div>
+        <p class="gg-group">Cutting</p>
+        <div class="fields cols4">
+          <div class="field"><label for="ggSide">Cut side</label>
+            <select id="ggSide"><option value="outside" selected>Outside (cut part out)</option>
+            <option value="inside">Inside (hole / pocket edge)</option>
+            <option value="online">On the line (engrave)</option></select></div>
+          <div class="field"><label for="ggTool">Tool Ø (mm)</label><input id="ggTool" type="number" value="6" min="0.1" max="50" step="0.1" inputmode="decimal"></div>
+          <div class="field"><label for="ggDepth">Depth (mm)</label><input id="ggDepth" type="number" value="3" min="0.1" max="100" step="0.1" inputmode="decimal"></div>
+          <div class="field"><label for="ggStep">Stepdown (mm)</label><input id="ggStep" type="number" value="1.5" min="0.1" max="50" step="0.1" inputmode="decimal"></div>
+          <div class="field"><label for="ggFeed">Feed (mm/min)</label><input id="ggFeed" type="number" value="1200" min="10" max="20000" step="10" inputmode="numeric"></div>
+          <div class="field"><label for="ggPlunge">Plunge (mm/min)</label><input id="ggPlunge" type="number" value="300" min="10" max="5000" step="10" inputmode="numeric"></div>
+          <div class="field"><label for="ggRpm">Spindle (RPM)</label><input id="ggRpm" type="number" value="12000" min="0" max="60000" step="500" inputmode="numeric"></div>
+          <div class="field"><label for="ggSafe">Safe Z (mm)</label><input id="ggSafe" type="number" value="5" min="0.5" max="100" step="0.5" inputmode="decimal"></div>
+          <div class="field"><label for="ggTabs">Holding tabs</label>
+            <select id="ggTabs"><option value="0" selected>None</option><option value="2">2 tabs</option>
+            <option value="3">3 tabs</option><option value="4">4 tabs</option><option value="6">6 tabs</option></select></div>
+          <div class="field"><label for="ggTabW">Tab width (mm)</label><input id="ggTabW" type="number" value="8" min="2" max="100" step="1" inputmode="decimal"></div>
+          <div class="field"><label for="ggTabH">Tab height (mm)</label><input id="ggTabH" type="number" value="1.5" min="0.2" max="50" step="0.1" inputmode="decimal"></div>
+        </div>
+        <canvas class="preview" id="ggCanvas" width="900" height="470" aria-label="2D shape and toolpath preview with dimensions"></canvas>
         <div class="tool-actions">
           <button type="button" class="tool-btn" id="ggDownload">⬇ DOWNLOAD .NC</button>
+          <button type="button" class="tool-btn ghost" id="ggSimulate">▶ SIMULATE CUT</button>
           <button type="button" class="tool-btn ghost" data-copy-target="ggOut">COPY G-CODE</button>
         </div>
         <div class="tool-output" id="ggOut" aria-live="polite"></div>
-        <p class="note">Always air-cut / test on scrap first and check the code in your controller before running.</p>
+        <p class="note" id="ggNote">Dashed white = your exact shape · cyan = tool centre path (offset by tool radius for inside/outside cuts). Always air-cut / test on scrap first.</p>
       </article>
 
       <!-- 2 IMAGE TO 3D RELIEF -->
@@ -460,7 +544,7 @@ footer a{color:var(--cyan);text-decoration:none;word-break:break-all}
         <label class="upload-box" for="relFile" id="relDrop">
           <span class="up-title">⬆ Tap to upload your photo</span>
           <span class="up-sub">or drag &amp; drop it here · JPG, PNG or WebP · stays on your device</span>
-          <span class="up-name" id="relFileName">No photo yet — sample shown below</span>
+          <span class="up-name" id="relFileName">No photo yet — sample relief shown below</span>
           <input id="relFile" type="file" accept="image/*" aria-label="Upload a photo for the 3D relief">
         </label>
         <div class="fields cols4" style="margin-top:14px">
@@ -470,12 +554,12 @@ footer a{color:var(--cyan);text-decoration:none;word-break:break-all}
             <select id="relRes"><option value="160">160 · fast</option><option value="256" selected>256 · high detail</option><option value="320">320 · fine</option><option value="384">384 · ultra</option></select></div>
           <div class="field"><label for="relMode">Mode</label>
             <select id="relMode"><option value="normal">Normal (dark = deep)</option><option value="invert">Invert (bright = deep)</option></select></div>
-          <div class="field"><label for="relSmooth">Smooth <b id="relSmoothVal">55</b></label>
-            <input id="relSmooth" type="range" min="0" max="100" value="55"></div>
-          <div class="field"><label for="relEnhance">Detail enhance <b id="relEnhanceVal">45</b></label>
-            <input id="relEnhance" type="range" min="0" max="100" value="45"></div>
-          <div class="field"><label for="relContrast">Contrast <b id="relContrastVal">55</b></label>
-            <input id="relContrast" type="range" min="0" max="100" value="55"></div>
+          <div class="field"><label for="relSmooth">Smooth <b id="relSmoothVal">72</b></label>
+            <input id="relSmooth" type="range" min="0" max="100" value="72"></div>
+          <div class="field"><label for="relEnhance">Detail enhance <b id="relEnhanceVal">22</b></label>
+            <input id="relEnhance" type="range" min="0" max="100" value="22"></div>
+          <div class="field"><label for="relContrast">Contrast <b id="relContrastVal">50</b></label>
+            <input id="relContrast" type="range" min="0" max="100" value="50"></div>
           <div class="field"><label for="relFeed">Feed (mm/min)</label><input id="relFeed" type="number" value="1500" min="50" max="20000" step="50"></div>
           <div class="field"><label for="relSafe">Safe Z (mm)</label><input id="relSafe" type="number" value="5" min="0.5" max="100" step="0.5"></div>
           <div class="field span3"><label>Best result</label>
@@ -501,7 +585,7 @@ footer a{color:var(--cyan);text-decoration:none;word-break:break-all}
           <button type="button" class="tool-btn ghost" id="relResetView">RESET VIEW</button>
         </div>
         <div class="tool-output" id="relOut" aria-live="polite"></div>
-        <p class="note" id="relNote">Showing a sample pattern — upload your image to replace it. Test on scrap first.</p>
+        <p class="note" id="relNote">Sample relief shown — upload your image to replace it. Test on scrap first.</p>
       </article>
 
       <!-- 3 PASSWORD -->
@@ -818,73 +902,365 @@ document.querySelectorAll("[data-copy-text]").forEach(function(btn){
   setInterval(function(){i=(i+1)%roles.length;el.textContent=roles[i];},2800);
 })();
 
-/* ---------- 1. G-code generator ---------- */
-var ggCode="";
-function shapePoints(shape,size){
-  var pts=[],r=size/2,i,a;
-  if(shape==="circle"){for(i=0;i<=72;i++){a=i/72*Math.PI*2;pts.push([Math.cos(a)*r,Math.sin(a)*r]);}}
-  else if(shape==="square"){pts=[[-r,-r],[r,-r],[r,r],[-r,r],[-r,-r]];}
-  else if(shape==="triangle"||shape==="hexagon"){
-    var n=shape==="triangle"?3:6;
-    for(i=0;i<=n;i++){a=-Math.PI/2+i/n*Math.PI*2;pts.push([Math.cos(a)*r,Math.sin(a)*r]);}
+/* ---------- 1. 2D shape -> G-code generator ----------
+   Custom-size shapes (circle, rectangle, triangle, pentagon, hexagon,
+   star, ellipse, rounded rectangle, slot, ring, heart) in mm.
+   Toolpath is offset by the tool radius for inside/outside cuts,
+   on-the-line for engraving. Optional holding tabs on the final pass.
+   Origin (0,0) is the shape centre. */
+var ggCode="",ggShape="circle",ggState=null,ggSimId=null;
+var GG_META={
+  circle:   {name:"Circle",          w:"Diameter Ø (mm)", h:null,            inner:false,corner:false,sides:null,       star:false},
+  rectangle:{name:"Square / Rectangle",w:"Width (mm)",    h:"Height (mm)",   inner:false,corner:false,sides:null,       star:false},
+  triangle: {name:"Triangle",        w:"Base width (mm)", h:"Height (mm)",   inner:false,corner:false,sides:null,       star:false},
+  pentagon: {name:"Pentagon",        w:"Diameter Ø (mm)", h:null,            inner:false,corner:false,sides:["Sides",5], star:false},
+  hexagon:  {name:"Hexagon",         w:"Diameter Ø (mm)", h:null,            inner:false,corner:false,sides:["Sides",6], star:false},
+  star:     {name:"Star",            w:"Outer Ø (mm)",    h:null,            inner:false,corner:false,sides:["Star points",5],star:true},
+  ellipse:  {name:"Ellipse / Oval",  w:"Width (mm)",      h:"Height (mm)",   inner:false,corner:false,sides:null,       star:false},
+  rounded:  {name:"Rounded Rectangle",w:"Width (mm)",     h:"Height (mm)",   inner:false,corner:true, sides:null,       star:false},
+  slot:     {name:"Slot / Obround",  w:"Length (mm)",     h:"Slot width (mm)",inner:false,corner:false,sides:null,      star:false},
+  ring:     {name:"Ring / Donut",    w:"Outer Ø (mm)",    h:null,            inner:true, corner:false,sides:null,       star:false},
+  heart:    {name:"Heart",           w:"Width (mm)",      h:"Height (mm)",   inner:false,corner:false,sides:null,       star:false}
+};
+function ggEnsureCCW(pts){
+  var a=0,i;for(i=0;i<pts.length;i++){var p=pts[i],q=pts[(i+1)%pts.length];a+=p[0]*q[1]-q[0]*p[1];}
+  return a<0?pts.slice().reverse():pts;
+}
+function ggCirclePts(r,n){var pts=[],i,a;for(i=0;i<n;i++){a=i/n*Math.PI*2;pts.push([Math.cos(a)*r,Math.sin(a)*r]);}return pts;}
+function ggContours(shape,W,H,inner,corner,sides,starInner){
+  var pts=[],i,a,r=W/2;
+  if(shape==="circle")return[{pts:ggCirclePts(r,72),hole:false,arcR:r}];
+  if(shape==="ring")return[{pts:ggCirclePts(r,72),hole:false,arcR:r},
+                             {pts:ggCirclePts(inner/2,72),hole:true,arcR:inner/2}];
+  if(shape==="rectangle")pts=[[-W/2,-H/2],[W/2,-H/2],[W/2,H/2],[-W/2,H/2]];
+  else if(shape==="triangle")pts=[[0,H/2],[-W/2,-H/2],[W/2,-H/2]];
+  else if(shape==="pentagon"||shape==="hexagon"){
+    for(i=0;i<sides;i++){a=Math.PI/2+i/sides*Math.PI*2;pts.push([Math.cos(a)*r,Math.sin(a)*r]);}
   }
   else if(shape==="star"){
-    for(i=0;i<=10;i++){a=-Math.PI/2+i/10*Math.PI*2;var rr=i%2?r*.45:r;
-      pts.push([Math.cos(a)*rr,Math.sin(a)*rr]);}
+    for(i=0;i<sides*2;i++){a=Math.PI/2+i/(sides*2)*Math.PI*2;
+      var rr=i%2?r*starInner/100:r;pts.push([Math.cos(a)*rr,Math.sin(a)*rr]);}
   }
-  else{ /* heart */
-    for(i=0;i<=90;i++){var t=i/90*Math.PI*2;
-      var x=16*Math.pow(Math.sin(t),3);
-      var y=13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t);
-      pts.push([x/34*size,y/34*size]);}
+  else if(shape==="ellipse"){
+    for(i=0;i<96;i++){a=i/96*Math.PI*2;pts.push([Math.cos(a)*W/2,Math.sin(a)*H/2]);}
   }
-  return pts;
+  else if(shape==="rounded"){
+    var cr=Math.min(corner,W/2,H/2),cx=W/2-cr,cy=H/2-cr;
+    var corners=[[cx,-cy,-90],[cx,cy,0],[-cx,cy,90],[-cx,-cy,180]];
+    corners.forEach(function(cn){for(var j=0;j<=10;j++){a=(cn[2]+j/10*90)*Math.PI/180;
+      pts.push([cn[0]+Math.cos(a)*cr,cn[1]+Math.sin(a)*cr]);}});
+  }
+  else if(shape==="slot"){
+    var sr=H/2,sh=Math.max(0,(W-H)/2);
+    for(i=0;i<=24;i++){a=-Math.PI/2+i/24*Math.PI;pts.push([sh+Math.cos(a)*sr,Math.sin(a)*sr]);}
+    for(i=1;i<=24;i++){a=Math.PI/2+i/24*Math.PI;pts.push([-sh+Math.cos(a)*sr,Math.sin(a)*sr]);}
+  }
+  else{ /* heart, normalised to exact W x H */
+    var raw=[];
+    for(i=0;i<120;i++){var t=i/120*Math.PI*2;
+      raw.push([16*Math.pow(Math.sin(t),3),
+        13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t)]);}
+    var xs=raw.map(function(p){return p[0];}),ys=raw.map(function(p){return p[1];});
+    var x0=Math.min.apply(null,xs),x1=Math.max.apply(null,xs),
+        y0=Math.min.apply(null,ys),y1=Math.max.apply(null,ys);
+    pts=raw.map(function(p){return[((p[0]-x0)/(x1-x0)-.5)*W,((p[1]-y0)/(y1-y0)-.5)*H];});
+  }
+  return[{pts:ggEnsureCCW(pts),hole:false,arcR:null}];
+}
+/* Offset a CCW contour by d mm (+ = outward, - = inward), miter joins. */
+function ggOffset(pts,d){
+  if(!d)return pts.map(function(p){return[p[0],p[1]];});
+  var n=pts.length,out=[],i;
+  function normal(p,q){var dx=q[0]-p[0],dy=q[1]-p[1],l=Math.hypot(dx,dy)||1;return[dy/l,-dx/l];}
+  for(i=0;i<n;i++){
+    var prev=pts[(i+n-1)%n],cur=pts[i],next=pts[(i+1)%n];
+    var n1=normal(prev,cur),n2=normal(cur,next);
+    var mx=n1[0]+n2[0],my=n1[1]+n2[1],ml=Math.hypot(mx,my);
+    if(ml<1e-6){mx=n1[0];my=n1[1];}else{mx/=ml;my/=ml;}
+    var denom=mx*n1[0]+my*n1[1];
+    var scale=d/Math.max(denom,0.22);
+    scale=clamp(scale,-4*Math.abs(d),4*Math.abs(d));
+    out.push([cur[0]+mx*scale,cur[1]+my*scale]);
+  }
+  return out;
+}
+function ggFmt(v){return (Math.round(v*100)/100).toString();}
+function ggStopSim(){
+  if(ggSimId)cancelAnimationFrame(ggSimId);ggSimId=null;
+  var b=$("ggSimulate");if(b)b.textContent="▶ SIMULATE CUT";
 }
 function ggGenerate(){
-  var shape=$("ggShape").value,size=clamp(num("ggSize",100),5,2000),
+  ggStopSim();
+  var meta=GG_META[ggShape];
+  var W=clamp(num("ggW",100),2,3000),H=clamp(num("ggH",80),2,3000),
+      inner=clamp(num("ggInner",50),2,3000),corner=clamp(num("ggCorner",10),0,1000),
+      sides=Math.round(clamp(num("ggSides",5),3,24)),
+      starInner=clamp(num("ggStarInner",45),15,85),
+      rotate=clamp(num("ggRotate",0),-360,360),
+      side=$("ggSide").value,tool=clamp(num("ggTool",6),0.1,50),
       depth=clamp(num("ggDepth",3),.1,100),step=clamp(num("ggStep",1.5),.1,50),
       feed=clamp(num("ggFeed",1200),10,20000),plunge=clamp(num("ggPlunge",300),10,5000),
-      rpm=clamp(num("ggRpm",12000),0,60000),safe=clamp(num("ggSafe",5),.5,100);
-  var pts=shapePoints(shape,size),passes=Math.max(1,Math.ceil(depth/step)),lines=[];
-  lines.push("(ANONX G-CODE - "+shape.toUpperCase()+" "+size+"MM, DEPTH "+depth+"MM)");
-  lines.push("(Origin: shape centre. Test on scrap first.)");
+      rpm=clamp(num("ggRpm",12000),0,60000),safe=clamp(num("ggSafe",5),.5,100),
+      tabs=parseInt($("ggTabs").value,10)||0,
+      tabW=clamp(num("ggTabW",8),2,100),tabH=clamp(num("ggTabH",1.5),.2,50);
+  var warnings=[],error=null;
+  if(ggShape==="slot"&&W<H){warnings.push("Slot length was smaller than slot width — length set to "+ggFmt(H)+" mm (rotate 90° for a vertical slot).");W=H;}
+  if(ggShape==="rounded"&&corner>Math.min(W,H)/2)warnings.push("Corner radius limited to "+ggFmt(Math.min(W,H)/2)+" mm (half the smaller side).");
+  if(ggShape==="ring"&&inner>=W)error="Inner Ø must be smaller than outer Ø.";
+  if(side==="inside"&&tool>=Math.min(W,meta.h?H:W))
+    error="Tool Ø "+ggFmt(tool)+" mm is too big for an inside cut of this size — use a smaller tool or a bigger shape.";
+  if(ggShape==="ring"&&side==="outside"&&tool>=inner)
+    error="Tool Ø "+ggFmt(tool)+" mm does not fit the "+ggFmt(inner)+" mm centre hole — use a smaller tool.";
+  if(ggShape==="ring"&&side==="inside"&&tool>=W-inner)
+    error="Tool Ø "+ggFmt(tool)+" mm is wider than the ring wall ("+ggFmt((W-inner)/2)+" mm each side).";
+  if(tabs&&tabH>=depth){tabH=depth/2;warnings.push("Tab height reduced to "+ggFmt(tabH)+" mm (must be less than depth).");}
+
+  var contours=ggContours(ggShape,W,H,inner,corner,sides,starInner);
+  var rad=rotate*Math.PI/180,cosR=Math.cos(rad),sinR=Math.sin(rad);
+  if(rotate)contours.forEach(function(c){
+    c.pts=c.pts.map(function(p){return[p[0]*cosR-p[1]*sinR,p[0]*sinR+p[1]*cosR];});
+    if(c.arcR)c.arcR=null; /* rotated circle: polyline is identical, keep simple */
+  });
+  var sign=side==="outside"?1:side==="inside"?-1:0;
+  contours.forEach(function(c){
+    var d=sign*tool/2*(c.hole?-1:1);
+    c.offsetD=d;c.toolPts=ggOffset(c.pts,d);
+    c.toolArcR=c.arcR?c.arcR+d:null;
+  });
+  var passes=Math.max(1,Math.ceil(depth/step));
+  var sizeText=meta.h?ggFmt(W)+" x "+ggFmt(H)+" mm":"Ø"+ggFmt(W)+" mm";
+  if(ggShape==="ring")sizeText="outer Ø"+ggFmt(W)+" / inner Ø"+ggFmt(inner)+" mm";
+  if(meta.sides)sizeText+=" · "+sides+(ggShape==="star"?" points":" sides");
+
+  ggState={contours:contours,W:W,H:H,meta:meta,side:side,tool:tool,passes:passes,
+           depth:depth,sizeText:sizeText,error:error};
+  ggDraw(0);
+
+  var out=$("ggOut");
+  if(error){
+    ggCode="";out.className="tool-output err";out.textContent="⚠ "+error;
+    $("ggNote").textContent="Fix the size/tool above — no G-code generated yet. Dashed white = your exact shape · cyan = tool centre path.";
+    return;
+  }
+  out.className="tool-output";
+  var lines=[];
+  lines.push("(ANONX 2D G-CODE - "+meta.name.toUpperCase()+" "+sizeText.toUpperCase()+")");
+  lines.push("("+side.toUpperCase()+" cut, tool D"+ggFmt(tool)+"mm, depth "+ggFmt(depth)+"mm, "+
+             passes+" pass"+(passes>1?"es":"")+(tabs?", "+tabs+" tabs":"")+
+             (rotate?", rotated "+ggFmt(rotate)+"deg":"")+")");
+  lines.push("(Origin: shape centre X0 Y0, Z0 = top of material. Test on scrap first.)");
+  warnings.forEach(function(w){lines.push("(Note: "+w+")");});
   lines.push("G21 G90 G17 G40 G49 G80");
   if(rpm>0)lines.push("M3 S"+Math.round(rpm));
   lines.push("G0 Z"+safe.toFixed(2));
-  for(var p=1;p<=passes;p++){
-    var z=-Math.min(depth,p*step);
-    lines.push("(Pass "+p+" of "+passes+" - Z"+z.toFixed(2)+")");
-    lines.push("G0 X"+pts[0][0].toFixed(3)+" Y"+pts[0][1].toFixed(3));
-    lines.push("G1 Z"+z.toFixed(3)+" F"+Math.round(plunge));
-    for(var i=1;i<pts.length;i++)
-      lines.push("G1 X"+pts[i][0].toFixed(3)+" Y"+pts[i][1].toFixed(3)+" F"+Math.round(feed));
-    lines.push("G0 Z"+safe.toFixed(2));
-  }
-  lines.push("M5","M2");
+  /* holes first, so the part stays attached while the centre is cut */
+  var ordered=contours.slice().sort(function(a,b){return (b.hole?1:0)-(a.hole?1:0);});
+  ordered.forEach(function(c,ci){
+    var useTabs=tabs>0&&!c.hole;
+    lines.push("("+(c.hole?"Inner hole":"Shape outline")+")");
+    for(var p=1;p<=passes;p++){
+      var z=-Math.min(depth,p*step),last=p===passes;
+      lines.push("(Pass "+p+" of "+passes+" - Z"+z.toFixed(2)+")");
+      var start=c.toolArcR?[c.toolArcR,0]:c.toolPts[0];
+      lines.push("G0 X"+start[0].toFixed(3)+" Y"+start[1].toFixed(3));
+      lines.push("G1 Z"+z.toFixed(3)+" F"+Math.round(plunge));
+      if(c.toolArcR&&!(useTabs&&last)){
+        var R=c.toolArcR;
+        lines.push("G3 X"+(-R).toFixed(3)+" Y0.000 I"+(-R).toFixed(3)+" J0.000 F"+Math.round(feed));
+        lines.push("G3 X"+R.toFixed(3)+" Y0.000 I"+R.toFixed(3)+" J0.000 F"+Math.round(feed));
+      }else{
+        ggPolylineMoves(c.toolPts,z,last&&useTabs?tabs:0,tabW,-depth+tabH,feed,plunge)
+          .forEach(function(l){lines.push(l);});
+      }
+      lines.push("G0 Z"+safe.toFixed(2));
+    }
+  });
+  lines.push("M5","G0 X0.000 Y0.000","M2");
   ggCode=lines.join("\n");
-  $("ggOut").textContent=ggCode;
-  /* preview */
+  out.textContent=ggCode;
+  $("ggNote").textContent=(warnings.length?"⚠ "+warnings.join(" ")+" ":"")+
+    "Dashed white = your exact shape ("+sizeText+") · cyan = tool centre path"+
+    (side==="online"?" on the line.":" offset "+ggFmt(tool/2)+" mm "+side+".")+
+    " Always air-cut / test on scrap first.";
+}
+/* Closed polyline moves; on the final pass, lift over holding tabs. */
+function ggPolylineMoves(pts,z,tabs,tabW,tabZ,feed,plunge){
+  var lines=[],n=pts.length,i;
+  var segs=[],total=0;
+  for(i=0;i<n;i++){
+    var a=pts[i],b=pts[(i+1)%n],len=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    segs.push({a:a,b:b,len:len,s0:total});total+=len;
+  }
+  var zones=[];
+  if(tabs>0&&total>tabW*tabs*1.5){
+    for(i=0;i<tabs;i++){var c=(i+0.5)/tabs*total;zones.push([c-tabW/2,c+tabW/2]);}
+  }
+  function inTab(s){
+    s=((s%total)+total)%total;
+    return zones.some(function(zn){return s>=zn[0]&&s<=zn[1];});
+  }
+  var curZ=z;
+  segs.forEach(function(sg){
+    if(sg.len<1e-9)return;
+    /* split this segment at any tab boundary inside it */
+    var cuts=[0,1];
+    zones.forEach(function(zn){[zn[0],zn[1]].forEach(function(edge){
+      var rel=edge-sg.s0;
+      if(rel>0.001&&rel<sg.len-0.001)cuts.push(rel/sg.len);
+    });});
+    cuts.sort(function(x,y){return x-y;});
+    for(var k=1;k<cuts.length;k++){
+      var t0=cuts[k-1],t1=cuts[k],midS=sg.s0+(t0+t1)/2*sg.len;
+      var wantZ=inTab(midS)?tabZ:z;
+      if(Math.abs(wantZ-curZ)>1e-9){
+        lines.push("G1 Z"+wantZ.toFixed(3)+" F"+Math.round(plunge));curZ=wantZ;
+      }
+      var x=sg.a[0]+(sg.b[0]-sg.a[0])*t1,y=sg.a[1]+(sg.b[1]-sg.a[1])*t1;
+      lines.push("G1 X"+x.toFixed(3)+" Y"+y.toFixed(3)+" F"+Math.round(feed));
+    }
+  });
+  if(Math.abs(curZ-z)>1e-9)lines.push("G1 Z"+z.toFixed(3)+" F"+Math.round(plunge));
+  return lines;
+}
+function ggDraw(simProgress){
+  var st=ggState;if(!st)return;
   var c=$("ggCanvas"),ctx=c.getContext("2d");
   ctx.clearRect(0,0,c.width,c.height);
-  ctx.strokeStyle="rgba(56,225,255,.14)";ctx.lineWidth=1;
-  for(var gx=0;gx<=c.width;gx+=45){ctx.beginPath();ctx.moveTo(gx,0);ctx.lineTo(gx,c.height);ctx.stroke();}
-  for(var gy=0;gy<=c.height;gy+=45){ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(c.width,gy);ctx.stroke();}
-  var scale=Math.min(c.width,c.height)*.82/size,cx=c.width/2,cy=c.height/2;
-  ctx.strokeStyle="#38e1ff";ctx.lineWidth=3;ctx.shadowColor="rgba(56,225,255,.8)";ctx.shadowBlur=12;
-  ctx.beginPath();
-  pts.forEach(function(pt,i){var x=cx+pt[0]*scale,y=cy-pt[1]*scale;i?ctx.lineTo(x,y):ctx.moveTo(x,y);});
-  ctx.stroke();ctx.shadowBlur=0;
-  ctx.fillStyle="#3dff8f";ctx.beginPath();ctx.arc(cx+pts[0][0]*scale,cy-pts[0][1]*scale,5,0,6.29);ctx.fill();
-  ctx.fillStyle="rgba(167,184,208,.9)";ctx.font="15px 'JetBrains Mono',monospace";
-  ctx.fillText(shape+" · "+size+" mm · "+passes+" pass"+(passes>1?"es":""),16,26);
+  ctx.strokeStyle="rgba(56,225,255,.12)";ctx.lineWidth=1;
+  var gx,gy;
+  for(gx=0;gx<=c.width;gx+=45){ctx.beginPath();ctx.moveTo(gx,0);ctx.lineTo(gx,c.height);ctx.stroke();}
+  for(gy=0;gy<=c.height;gy+=45){ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(c.width,gy);ctx.stroke();}
+  var minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;
+  st.contours.forEach(function(ct){ct.pts.concat(ct.toolPts).forEach(function(p){
+    minX=Math.min(minX,p[0]);maxX=Math.max(maxX,p[0]);
+    minY=Math.min(minY,p[1]);maxY=Math.max(maxY,p[1]);});});
+  var bw=Math.max(maxX-minX,1),bh=Math.max(maxY-minY,1);
+  var scale=Math.min((c.width-170)/bw,(c.height-130)/bh);
+  var cx=c.width/2+18,cy=(c.height-24)/2;
+  function X(x){return cx+(x-(minX+maxX)/2)*scale;}
+  function Y(y){return cy-(y-(minY+maxY)/2)*scale;}
+  /* origin cross */
+  ctx.strokeStyle="rgba(61,255,143,.55)";ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(X(0)-11,Y(0));ctx.lineTo(X(0)+11,Y(0));
+  ctx.moveTo(X(0),Y(0)-11);ctx.lineTo(X(0),Y(0)+11);ctx.stroke();
+  ctx.fillStyle="#3dff8f";ctx.font="13px 'JetBrains Mono',monospace";
+  ctx.fillText("0,0",X(0)+14,Y(0)-8);
+  function trace(pts){
+    ctx.beginPath();
+    pts.forEach(function(p,i){i?ctx.lineTo(X(p[0]),Y(p[1])):ctx.moveTo(X(p[0]),Y(p[1]));});
+    ctx.closePath();ctx.stroke();
+  }
+  /* exact shape (dashed white) then toolpath (cyan) */
+  ctx.setLineDash([7,6]);ctx.strokeStyle="rgba(242,247,255,.85)";ctx.lineWidth=2;
+  st.contours.forEach(function(ct){trace(ct.pts);});
+  ctx.setLineDash([]);
+  ctx.strokeStyle="#38e1ff";ctx.lineWidth=3;
+  ctx.shadowColor="rgba(56,225,255,.8)";ctx.shadowBlur=10;
+  st.contours.forEach(function(ct){trace(ct.toolPts);});
+  ctx.shadowBlur=0;
+  /* tool circle at start (or simulation position) */
+  var toolPt=st.contours[0].toolPts[0];
+  if(simProgress>0){
+    var flat=[];
+    st.contours.slice().sort(function(a,b){return (b.hole?1:0)-(a.hole?1:0);})
+      .forEach(function(ct){for(var i=0;i<ct.toolPts.length;i++)
+        flat.push([ct.toolPts[i],ct.toolPts[(i+1)%ct.toolPts.length]]);});
+    var totalLen=0;flat.forEach(function(s){totalLen+=Math.hypot(s[1][0]-s[0][0],s[1][1]-s[0][1]);});
+    var target=simProgress*totalLen,acc=0;
+    ctx.strokeStyle="#3dff8f";ctx.lineWidth=4;ctx.beginPath();
+    var pen=false;
+    for(var si=0;si<flat.length;si++){
+      var a=flat[si][0],b=flat[si][1],len=Math.hypot(b[0]-a[0],b[1]-a[1]);
+      if(acc+len<=target){
+        if(!pen){ctx.moveTo(X(a[0]),Y(a[1]));pen=true;}
+        ctx.lineTo(X(b[0]),Y(b[1]));acc+=len;toolPt=b;
+      }else{
+        var t=len?(target-acc)/len:0;
+        toolPt=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+        if(!pen)ctx.moveTo(X(a[0]),Y(a[1]));
+        ctx.lineTo(X(toolPt[0]),Y(toolPt[1]));break;
+      }
+    }
+    ctx.stroke();
+  }
+  var tr=Math.max(5,st.tool/2*scale);
+  ctx.strokeStyle="#ffb02e";ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.arc(X(toolPt[0]),Y(toolPt[1]),tr,0,6.29);ctx.stroke();
+  ctx.fillStyle="#ffb02e";ctx.beginPath();ctx.arc(X(toolPt[0]),Y(toolPt[1]),3.5,0,6.29);ctx.fill();
+  /* dimension lines for the exact shape bounding box */
+  var nMinX=1e9,nMaxX=-1e9,nMinY=1e9,nMaxY=-1e9;
+  st.contours.forEach(function(ct){ct.pts.forEach(function(p){
+    nMinX=Math.min(nMinX,p[0]);nMaxX=Math.max(nMaxX,p[0]);
+    nMinY=Math.min(nMinY,p[1]);nMaxY=Math.max(nMaxY,p[1]);});});
+  ctx.strokeStyle="rgba(167,184,208,.75)";ctx.fillStyle="#c9d9ee";ctx.lineWidth=1.5;
+  ctx.font="600 16px 'JetBrains Mono',monospace";ctx.textAlign="center";
+  var dimY=Y(nMinY)+34;
+  ctx.beginPath();ctx.moveTo(X(nMinX),dimY);ctx.lineTo(X(nMaxX),dimY);
+  ctx.moveTo(X(nMinX),dimY-6);ctx.lineTo(X(nMinX),dimY+6);
+  ctx.moveTo(X(nMaxX),dimY-6);ctx.lineTo(X(nMaxX),dimY+6);ctx.stroke();
+  ctx.fillText(ggFmt(nMaxX-nMinX)+" mm",(X(nMinX)+X(nMaxX))/2,dimY+24);
+  var dimX=X(nMinX)-34;
+  ctx.beginPath();ctx.moveTo(dimX,Y(nMinY));ctx.lineTo(dimX,Y(nMaxY));
+  ctx.moveTo(dimX-6,Y(nMinY));ctx.lineTo(dimX+6,Y(nMinY));
+  ctx.moveTo(dimX-6,Y(nMaxY));ctx.lineTo(dimX+6,Y(nMaxY));ctx.stroke();
+  ctx.save();ctx.translate(dimX-12,(Y(nMinY)+Y(nMaxY))/2);ctx.rotate(-Math.PI/2);
+  ctx.fillText(ggFmt(nMaxY-nMinY)+" mm",0,0);ctx.restore();
+  ctx.textAlign="left";
+  ctx.fillStyle="rgba(201,217,238,.95)";ctx.font="15px 'JetBrains Mono',monospace";
+  ctx.fillText(st.meta.name+" · "+st.sizeText+" · "+st.side+" cut · tool Ø"+ggFmt(st.tool)+
+    " · depth "+ggFmt(st.depth)+" mm · "+st.passes+" pass"+(st.passes>1?"es":""),16,28);
 }
-["ggShape","ggSize","ggDepth","ggStep","ggFeed","ggPlunge","ggRpm","ggSafe"].forEach(function(id){
+function ggSyncShapeUI(){
+  var meta=GG_META[ggShape];
+  $("ggWLabel").textContent=meta.w;
+  $("ggHField").hidden=!meta.h;
+  if(meta.h)$("ggHLabel").textContent=meta.h;
+  $("ggInnerField").hidden=!meta.inner;
+  $("ggCornerField").hidden=!meta.corner;
+  $("ggSidesField").hidden=!meta.sides;
+  if(meta.sides)$("ggSidesLabel").textContent=meta.sides[0];
+  $("ggStarField").hidden=!meta.star;
+  document.querySelectorAll("#ggShapes .shape-btn").forEach(function(b){
+    b.setAttribute("aria-pressed",b.getAttribute("data-shape")===ggShape?"true":"false");
+  });
+}
+document.querySelectorAll("#ggShapes .shape-btn").forEach(function(b){
+  b.addEventListener("click",function(){
+    ggShape=b.getAttribute("data-shape");
+    var meta=GG_META[ggShape];
+    if(meta.sides)$("ggSides").value=meta.sides[1];
+    ggSyncShapeUI();ggGenerate();
+  });
+});
+["ggW","ggH","ggInner","ggCorner","ggSides","ggStarInner","ggRotate","ggSide","ggTool",
+ "ggDepth","ggStep","ggFeed","ggPlunge","ggRpm","ggSafe","ggTabs","ggTabW","ggTabH"
+].forEach(function(id){
   $(id).addEventListener("input",ggGenerate);$(id).addEventListener("change",ggGenerate);
 });
 $("ggDownload").addEventListener("click",function(){
-  download("anonx-"+$("ggShape").value+".nc",new Blob([ggCode],{type:"text/plain"}));
+  if(!ggCode){$("ggNote").textContent="⚠ Fix the size/tool above first — no G-code to download yet.";return;}
+  var meta=GG_META[ggShape];
+  var name="anonx-"+ggShape+"-"+ggFmt(clamp(num("ggW",100),2,3000))+
+    (meta.h?"x"+ggFmt(clamp(num("ggH",80),2,3000)):"")+"mm.nc";
+  download(name,new Blob([ggCode],{type:"text/plain"}));
 });
+$("ggSimulate").addEventListener("click",function(){
+  if(ggSimId){ggStopSim();ggDraw(0);return;}
+  if(!ggCode)return;
+  var btn=$("ggSimulate");btn.textContent="■ STOP";
+  var t0=null,dur=4500;
+  function frame(t){
+    if(!t0)t0=t;
+    var p=Math.min(1,(t-t0)/dur);
+    ggDraw(p);
+    if(p<1)ggSimId=requestAnimationFrame(frame);
+    else{ggStopSim();setTimeout(function(){ggDraw(0);},900);}
+  }
+  ggSimId=requestAnimationFrame(frame);
+});
+ggSyncShapeUI();
 ggGenerate();
+
 
 /* ---------- 2. Image to 3D relief (high-detail, smooth) ----------
    Pipeline: percentile contrast stretch -> edge-preserving bilateral
@@ -1069,18 +1445,41 @@ function relScheduleRecompute(){
   },140);
 }
 function relSample(){
+  /* Smooth, recognisable sample: a mountain scene with sun.
+     Heights are painted with soft gradients only (no rings or noise),
+     so the preview reads as a clean carved relief. */
   var W=720,H=540,c=document.createElement("canvas");c.width=W;c.height=H;
-  var x=c.getContext("2d"),img=x.createImageData(W,H);
-  for(var j=0;j<H;j++)for(var i=0;i<W;i++){
-    var dx=(i-W/2)/(W*0.42),dy=(j-H/2)/(H*0.42),d=Math.sqrt(dx*dx+dy*dy);
-    var v=clamp(1-d,0,1);v=Math.pow(v,1.35);
-    var ring=.5+.5*Math.sin(d*26);
-    var bump=Math.exp(-((i-W*0.36)*(i-W*0.36)+(j-H*0.38)*(j-H*0.38))/(2*70*70));
-    v=clamp(v*.78+ring*.14*(d<1?1:0)+bump*.28,0,1);
-    var k=(j*W+i)*4,g=Math.round(v*255);
-    img.data[k]=g;img.data[k+1]=g;img.data[k+2]=g;img.data[k+3]=255;
+  var x=c.getContext("2d");
+  function grey(v){var g=Math.round(clamp(v,0,1)*255);return "rgb("+g+","+g+","+g+")";}
+  /* sky: low, gently lighter toward the horizon */
+  var sky=x.createLinearGradient(0,0,0,H);
+  sky.addColorStop(0,grey(0.10));sky.addColorStop(0.62,grey(0.30));sky.addColorStop(1,grey(0.22));
+  x.fillStyle=sky;x.fillRect(0,0,W,H);
+  /* sun: raised disc with a soft halo */
+  var sunX=W*0.70,sunY=H*0.30,sunR=H*0.13;
+  var halo=x.createRadialGradient(sunX,sunY,sunR*0.4,sunX,sunY,sunR*2.6);
+  halo.addColorStop(0,"rgba(255,255,255,0.55)");halo.addColorStop(1,"rgba(255,255,255,0)");
+  x.fillStyle=halo;x.beginPath();x.arc(sunX,sunY,sunR*2.6,0,6.29);x.fill();
+  var sun=x.createRadialGradient(sunX-sunR*0.3,sunY-sunR*0.3,sunR*0.1,sunX,sunY,sunR);
+  sun.addColorStop(0,grey(0.98));sun.addColorStop(0.8,grey(0.88));sun.addColorStop(1,grey(0.72));
+  x.fillStyle=sun;x.beginPath();x.arc(sunX,sunY,sunR,0,6.29);x.fill();
+  /* layered ridges: smooth curves, nearer = higher */
+  function ridge(baseY,amp,level,seed){
+    x.beginPath();x.moveTo(0,H);
+    for(var i=0;i<=72;i++){
+      var t=i/72,px=t*W;
+      var py=baseY-amp*(0.55+0.45*Math.sin(t*5.1+seed))*Math.sin(t*Math.PI*0.92+seed*0.4)
+             -amp*0.35*Math.sin(t*11.3+seed*2.0);
+      x.lineTo(px,py);
+    }
+    x.lineTo(W,H);x.closePath();
+    var g=x.createLinearGradient(0,baseY-amp*1.4,0,H);
+    g.addColorStop(0,grey(level));g.addColorStop(1,grey(level*0.72));
+    x.fillStyle=g;x.fill();
   }
-  x.putImageData(img,0,0);
+  ridge(H*0.58,H*0.20,0.52,1.7);   /* far mountains */
+  ridge(H*0.72,H*0.24,0.70,4.2);   /* near mountains */
+  ridge(H*0.92,H*0.13,0.86,2.6);   /* foreground hill */
   relSourceCanvas=c;relIsSample=true;
   relComputeFromCanvas(c);
 }
@@ -1088,6 +1487,22 @@ function relVal(i,j){
   var g=relGrid[j*relCols+i];
   return relInvert?1-g:g;
 }
+/* Preview heights: the export grid, additionally blurred, so the 3D
+   model shades smoothly with no speckle. STL / G-code keep full detail. */
+var relPrevGrid=null,relPrevKey=null;
+function relPreviewGrid(){
+  var key=relCols+"x"+relRows+(relInvert?"i":"n");
+  if(relPrevGrid&&relPrevKey===key&&relPrevGrid.length===relCols*relRows)
+    return relPrevGrid;
+  var eff=new Float32Array(relCols*relRows),i;
+  for(i=0;i<eff.length;i++)eff[i]=relInvert?1-relGrid[i]:relGrid[i];
+  var r=Math.max(1,Math.round(Math.max(relCols,relRows)/110));
+  var sm=relBoxBlur(eff,relCols,relRows,r);
+  sm=relBoxBlur(sm,relCols,relRows,r);
+  relPrevGrid=sm;relPrevKey=key;
+  return sm;
+}
+function relPrevVal(i,j){return relPreviewGrid()[j*relCols+i];}
 function relDims(){
   var width=clamp(num("relWidth",150),20,2000),depth=clamp(num("relDepth",4),.2,50);
   var height=width*relRows/relCols;
@@ -1107,7 +1522,7 @@ function relRender(){
   ctx.putImageData(img,0,0);
   var d=relDims(),tris=2*(relCols-1)*(relRows-1);
   var out=$("relOut");out.classList.remove("err");
-  out.textContent=(relIsSample?"Sample pattern":"✓ Your photo is loaded")+" · "+relCols+" × "+relRows+
+  out.textContent=(relIsSample?"Sample relief":"✓ Your photo is loaded")+" · "+relCols+" × "+relRows+
     " points · "+tris.toLocaleString("en-US")+" triangles · carve area "+d.width.toFixed(0)+" × "+
     d.height.toFixed(0)+" mm · max depth "+d.depth+" mm · stepover "+
     (d.width/(relCols-1)).toFixed(2)+" mm · drag the 3D model to rotate it";
@@ -1148,8 +1563,9 @@ function relInitGL(){
       relDraw3D();
     },false);
   }
-  try{gl=c.getContext("webgl",{antialias:true,alpha:false,powerPreference:"low-power"})||
-         c.getContext("experimental-webgl",{antialias:true,alpha:false});}catch(e){}
+  try{gl=c.getContext("webgl",{antialias:false,alpha:false,depth:true,stencil:false,
+           preserveDrawingBuffer:false,powerPreference:"low-power"})||
+         c.getContext("experimental-webgl",{antialias:false,alpha:false,stencil:false});}catch(e){}
   if(!gl){relGLFailed=true;return null;}
   if(gl.isContextLost&&gl.isContextLost()){relGLFailed=true;return null;}
   function shader(type,src){
@@ -1171,9 +1587,9 @@ function relInitGL(){
     "vec3 L=normalize(vec3(-0.5,0.75,0.65));"+
     "float diff=max(dot(N,L),0.0);"+
     "vec3 H=normalize(L+vec3(0.0,0.0,1.0));"+
-    "float spec=pow(max(dot(N,H),0.0),46.0)*0.38;"+
-    "float rim=pow(1.0-max(N.z,0.0),3.0)*0.20;"+
-    "vec3 col=vColor*(0.34+0.88*diff)+spec+rim*vec3(0.35,0.85,1.0);"+
+    "float spec=pow(max(dot(N,H),0.0),38.0)*0.16;"+
+    "float rim=pow(1.0-max(N.z,0.0),3.0)*0.07;"+
+    "vec3 col=vColor*(0.42+0.72*diff)+spec+rim*vec3(0.85,0.90,0.95);"+
     "gl_FragColor=vec4(col,1.0);}");
   if(!vs||!fs){relGLFailed=true;return null;}
   var prog=gl.createProgram();
@@ -1185,7 +1601,7 @@ function relInitGL(){
   return gl;
 }
 function relColorAt(t,ao){
-  var stops=[[0.03,0.13,0.27],[0.05,0.42,0.62],[0.16,0.80,0.95],[0.85,0.98,1.0]];
+  var stops=[[0.15,0.17,0.20],[0.37,0.40,0.45],[0.65,0.68,0.72],[0.93,0.94,0.95]];
   var pos=[0,0.45,0.8,1],k=0;
   while(k<2&&t>pos[k+1])k++;
   var f=clamp((t-pos[k])/(pos[k+1]-pos[k]),0,1),c=[];
@@ -1194,7 +1610,7 @@ function relColorAt(t,ao){
 }
 function relBuildMesh(){
   if(!relGrid)return;
-  relSoftMesh=null; /* grid changed: software mesh must be rebuilt */
+  relSoftMesh=null;relPrevGrid=null;relPrevKey=null; /* grid changed: rebuild preview meshes */
   relGLVerified=false;
   var gl=relRenderer==="2d"?null:relInitGL();
   if(!gl){
@@ -1205,10 +1621,10 @@ function relBuildMesh(){
   var d=relDims(),maxDim=Math.max(d.width,d.height);
   var aw=d.width/maxDim,ah=d.height/maxDim;
   var zScale=clamp(d.depth/maxDim*4,.07,.34);
-  var step=Math.max(1,Math.ceil(Math.max(relCols,relRows)/288));
+  var step=Math.max(1,Math.ceil(Math.max(relCols,relRows)/150));
   /* stay under the 16-bit index limit so devices without
      OES_element_index_uint still draw instead of showing blank */
-  while((Math.ceil(relCols/step)+1)*(Math.ceil(relRows/step)+1)>60000)step++;
+  while((Math.ceil(relCols/step)+1)*(Math.ceil(relRows/step)+1)>30000)step++;
   var colsIdx=[],rowsIdx=[],i,j;
   for(i=0;i<relCols;i+=step)colsIdx.push(i);
   if(colsIdx[colsIdx.length-1]!==relCols-1)colsIdx.push(relCols-1);
@@ -1216,19 +1632,19 @@ function relBuildMesh(){
   if(rowsIdx[rowsIdx.length-1]!==relRows-1)rowsIdx.push(relRows-1);
   var nc=colsIdx.length,nr=rowsIdx.length;
   var dxM=aw/(relCols-1),dyM=ah/(relRows-1);
-  var aoK=Math.min(8,Math.pow(Math.max(relCols,relRows)/48,2)*0.22);
+  var aoK=Math.min(2.2,Math.pow(Math.max(relCols,relRows)/64,2)*0.10);
   var verts=[],indices=[];
   for(var r=0;r<nr;r++)for(var q=0;q<nc;q++){
     i=colsIdx[q];j=rowsIdx[r];
-    var v=relVal(i,j);
-    var gx=(relVal(Math.min(i+1,relCols-1),j)-relVal(Math.max(i-1,0),j))/
+    var v=relPrevVal(i,j);
+    var gx=(relPrevVal(Math.min(i+1,relCols-1),j)-relPrevVal(Math.max(i-1,0),j))/
            ((Math.min(i+1,relCols-1)-Math.max(i-1,0))*dxM)*zScale;
-    var gy=(relVal(i,Math.min(j+1,relRows-1))-relVal(i,Math.max(j-1,0)))/
+    var gy=(relPrevVal(i,Math.min(j+1,relRows-1))-relPrevVal(i,Math.max(j-1,0)))/
            ((Math.min(j+1,relRows-1)-Math.max(j-1,0))*dyM)*zScale;
     var inv=1/Math.hypot(gx,gy,1);
-    var lap=(relVal(Math.min(i+1,relCols-1),j)+relVal(Math.max(i-1,0),j)+
-             relVal(i,Math.min(j+1,relRows-1))+relVal(i,Math.max(j-1,0)))/4-v;
-    var ao=clamp(1-lap*aoK,0.7,1.1);
+    var lap=(relPrevVal(Math.min(i+1,relCols-1),j)+relPrevVal(Math.max(i-1,0),j)+
+             relPrevVal(i,Math.min(j+1,relRows-1))+relPrevVal(i,Math.max(j-1,0)))/4-v;
+    var ao=clamp(1-lap*aoK,0.82,1.05);
     var col=relColorAt(v,ao);
     verts.push((i/(relCols-1)-.5)*aw,(j/(relRows-1)-.5)*ah,v*zScale,
                -gx*inv,-gy*inv,inv,col[0],col[1],col[2]);
@@ -1238,7 +1654,7 @@ function relBuildMesh(){
     indices.push(a,e,b,b,e,f);
   }
   /* slab sides + bottom so it reads as a solid carved block */
-  var base=-0.045,sideCol=[0.04,0.16,0.28];
+  var base=-0.045,sideCol=[0.12,0.14,0.17];
   function sideQuad(p1,p2,nx,ny){
     var start=verts.length/9;
     [[p1[0],p1[1],p1[2]],[p2[0],p2[1],p2[2]],[p2[0],p2[1],base],[p1[0],p1[1],base]]
@@ -1248,7 +1664,7 @@ function relBuildMesh(){
     indices.push(start,start+1,start+2,start,start+2,start+3);
   }
   function surfPt(i,j){
-    return[(i/(relCols-1)-.5)*aw,(j/(relRows-1)-.5)*ah,relVal(i,j)*zScale];
+    return[(i/(relCols-1)-.5)*aw,(j/(relRows-1)-.5)*ah,relPrevVal(i,j)*zScale];
   }
   for(q=0;q<nc-1;q++){
     sideQuad(surfPt(colsIdx[q+1],0),surfPt(colsIdx[q],0),0,-1);
@@ -1285,7 +1701,7 @@ function relBuildSoftMesh(){
   var d=relDims(),maxDim=Math.max(d.width,d.height);
   var aw=d.width/maxDim,ah=d.height/maxDim;
   var zScale=clamp(d.depth/maxDim*4,.07,.34);
-  var step=Math.max(1,Math.ceil(Math.max(relCols,relRows)/96));
+  var step=Math.max(1,Math.ceil(Math.max(relCols,relRows)/76));
   var colsIdx=[],rowsIdx=[],i,j,q,r;
   for(i=0;i<relCols;i+=step)colsIdx.push(i);
   if(colsIdx[colsIdx.length-1]!==relCols-1)colsIdx.push(relCols-1);
@@ -1296,7 +1712,7 @@ function relBuildSoftMesh(){
       vz=new Float32Array(nc*nr),vv=new Float32Array(nc*nr);
   for(r=0;r<nr;r++)for(q=0;q<nc;q++){
     i=colsIdx[q];j=rowsIdx[r];
-    var idx=r*nc+q,v=relVal(i,j);
+    var idx=r*nc+q,v=relPrevVal(i,j);
     vx[idx]=(i/(relCols-1)-.5)*aw;
     vy[idx]=(j/(relRows-1)-.5)*ah;
     vz[idx]=v*zScale;vv[idx]=v;
@@ -1316,7 +1732,7 @@ function relBuildSoftMesh(){
     addQuad(a,b,f,e,relColorAt(avgV,1),nx/len,ny/len,nz/len);
   }
   /* slab sides down to a base, so it reads as a solid carved block */
-  var base=-0.045,sideCol=[0.04,0.16,0.28];
+  var base=-0.045,sideCol=[0.12,0.14,0.17];
   var extraX=[],extraY=[],extraZ=[];
   function baseVert(idx){
     extraX.push(vx[idx]);extraY.push(vy[idx]);extraZ.push(base);
@@ -1358,7 +1774,7 @@ function relDraw2D(){
   }
   ctx.setTransform(dpr,0,0,dpr,0,0);
   var bg=ctx.createRadialGradient(cssW/2,cssH*0.42,10,cssW/2,cssH/2,Math.max(cssW,cssH)*0.72);
-  bg.addColorStop(0,"#06283f");bg.addColorStop(0.55,"#02101f");bg.addColorStop(1,"#010612");
+  bg.addColorStop(0,"#1a212b");bg.addColorStop(0.55,"#10151d");bg.addColorStop(1,"#0a0e14");
   ctx.fillStyle=bg;ctx.fillRect(0,0,cssW,cssH);
   var m=relSoftMesh;
   var cy=Math.cos(relYaw),sy=Math.sin(relYaw),cp=Math.cos(relPitch),sp=Math.sin(relPitch);
@@ -1394,12 +1810,12 @@ function relDraw2D(){
     var ny=-cp*sy*q2.nx-cp*cy*q2.ny+sp*q2.nz;
     var nz=sp*sy*q2.nx+sp*cy*q2.ny+cp*q2.nz;
     var diff=Math.max(nx*lx+ny*ly+nz*lz,0);
-    var spec=Math.pow(Math.max(nx*hx+ny*hy+nz*hz,0),46)*0.38;
-    var rim=Math.pow(1-Math.max(nz,0),3)*0.20;
-    var shade=0.34+0.88*diff;
-    var rr=clamp(Math.round(255*(q2.col[0]*shade+spec+rim*0.35)),0,255);
-    var gg=clamp(Math.round(255*(q2.col[1]*shade+spec+rim*0.85)),0,255);
-    var bb=clamp(Math.round(255*(q2.col[2]*shade+spec+rim)),0,255);
+    var spec=Math.pow(Math.max(nx*hx+ny*hy+nz*hz,0),38)*0.16;
+    var rim=Math.pow(1-Math.max(nz,0),3)*0.07;
+    var shade=0.42+0.72*diff;
+    var rr=clamp(Math.round(255*(q2.col[0]*shade+spec+rim*0.85)),0,255);
+    var gg=clamp(Math.round(255*(q2.col[1]*shade+spec+rim*0.90)),0,255);
+    var bb=clamp(Math.round(255*(q2.col[2]*shade+spec+rim*0.95)),0,255);
     var fill="rgb("+rr+","+gg+","+bb+")";
     ctx.fillStyle=fill;ctx.strokeStyle=fill;ctx.lineWidth=1;
     ctx.beginPath();
@@ -1416,7 +1832,7 @@ function relSizeGLCanvas(c){
   var cssW=(wrap&&wrap.clientWidth)||c.clientWidth||0;
   var cssH=(wrap&&wrap.clientHeight)||c.clientHeight||0;
   if(cssW<2||cssH<2)return false; /* not laid out yet; IO/resize will retry */
-  var dpr=Math.min(2,window.devicePixelRatio||1);
+  var dpr=Math.min(1.5,window.devicePixelRatio||1);
   var W=Math.round(cssW*dpr),H=Math.round(cssH*dpr);
   if(c.width!==W||c.height!==H){c.width=W;c.height=H;}
   return true;
@@ -1439,7 +1855,7 @@ function relDraw3D(){
     relDraw2D();return;
   }
   gl.viewport(0,0,c.width,c.height);
-  gl.clearColor(0.004,0.024,0.07,1);
+  gl.clearColor(0.055,0.07,0.09,1);
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   gl.useProgram(relGLProg);
@@ -1488,7 +1904,7 @@ function relDraw3D(){
       for(fx=0;fx<fracs.length;fx++){
         gl.readPixels(Math.floor(c.width*fracs[fx]),Math.floor(c.height*fracs[fy]),
           1,1,gl.RGBA,gl.UNSIGNED_BYTE,pix);
-        if(Math.abs(pix[0]-1)+Math.abs(pix[1]-6)+Math.abs(pix[2]-18)>9){painted=true;break;}
+        if(Math.abs(pix[0]-14)+Math.abs(pix[1]-18)+Math.abs(pix[2]-23)>9){painted=true;break;}
       }
     if(gl.getError()!==gl.NO_ERROR||!painted){
       relActivateFallback("WebGL painted nothing in this browser");
