@@ -156,6 +156,19 @@ h2 .hl{color:var(--cyan)}
   box-shadow:0 0 0 1px var(--cyan),0 0 18px rgba(56,225,255,.25)}
 .field input[type="range"]{padding:0;accent-color:var(--cyan);border:0;background:transparent;box-shadow:none}
 .field input[type="file"]{padding:11px 13px;font-size:14px}
+/* big tap target: the real file input covers the whole label, so tapping
+   anywhere opens the phone photo picker natively (works in in-app webviews) */
+.upload-box{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:4px;min-height:104px;padding:18px 14px;text-align:center;cursor:pointer;border-radius:16px;
+  border:2px dashed rgba(56,225,255,.55);background:rgba(56,225,255,.06);
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:background .2s,border-color .2s}
+.upload-box:hover,.upload-box.drag{border-color:var(--cyan);background:rgba(56,225,255,.14)}
+.upload-box:focus-within{outline:2px solid var(--cyan);outline-offset:3px}
+.upload-box .up-title{font-weight:800;font-size:17px;color:var(--cyan);letter-spacing:.02em}
+.upload-box .up-sub{font-size:13.5px;color:var(--muted);font-weight:500}
+.upload-box .up-name{font-family:var(--mono);font-size:12px;color:var(--lime);word-break:break-all;max-width:100%}
+.upload-box input[type="file"]{position:absolute;inset:0;width:100%;height:100%;opacity:.01;cursor:pointer;
+  margin:0;padding:0;border:0;font-size:16px}
 .toggle-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .toggle-btn{font-family:var(--mono);font-size:12.5px;color:var(--muted);background:rgba(56,225,255,.04);
   border:1px solid var(--line);border-radius:999px;padding:11px 15px;min-height:46px}
@@ -182,11 +195,18 @@ h2 .hl{color:var(--cyan)}
 .strength-label b{color:var(--lime)}
 canvas.preview{width:100%;height:auto;aspect-ratio:900/340;display:block;margin-top:16px;border:1px solid var(--cyan-dim);
   border-radius:14px;background:radial-gradient(600px 300px at 50% 40%,rgba(0,80,130,.25),rgba(1,6,18,.96))}
-.relief-previews{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-top:16px}
+.relief-previews{display:grid;grid-template-columns:1fr 1fr 1.7fr;gap:13px;margin-top:16px}
 .relief-previews figure{margin:0;min-width:0}
 .relief-previews figcaption{font-family:var(--mono);font-size:10.5px;letter-spacing:.13em;color:var(--muted);
   text-transform:uppercase;margin-bottom:7px}
-.relief-previews canvas{width:100%;height:170px;display:block;border:1px solid var(--line);border-radius:14px;background:#010612}
+.relief-previews canvas{width:100%;height:230px;display:block;border:1px solid var(--line);border-radius:14px;background:#010612}
+#rel3d{cursor:grab;touch-action:none;border-color:rgba(56,225,255,.4)}
+#rel3d:active{cursor:grabbing}
+.relief-original{width:100%;height:230px;object-fit:contain;display:none;border:1px solid var(--line);
+  border-radius:14px;background:#010612}
+.relief-empty{height:230px;display:grid;place-items:center;text-align:center;padding:16px;
+  border:1px dashed var(--line);border-radius:14px;background:#010612;color:var(--muted);
+  font-size:14px;font-weight:600;line-height:1.5}
 #qrOut{margin-top:16px;display:none;place-items:center;background:#fff;border-radius:14px;padding:18px;width:max-content;max-width:100%}
 #qrOut.show{display:grid}
 #qrOut img,#qrOut canvas{max-width:100%;height:auto}
@@ -288,7 +308,11 @@ footer a{color:var(--cyan);text-decoration:none;word-break:break-all}
   .tool-card{padding:21px 17px}
   .fields{gap:10px}
   .result-grid .v{font-size:14.5px}
-  .relief-previews canvas{height:122px}
+  .relief-previews{grid-template-columns:1fr 1fr}
+  .relief-previews figure:last-child{grid-column:span 2}
+  .relief-previews canvas{height:150px}
+  #rel3d{height:270px}
+  .relief-original,.relief-empty{height:150px}
   .chip-float.b{bottom:88px}
 }
 @media (prefers-reduced-motion:reduce){
@@ -420,10 +444,14 @@ footer a{color:var(--cyan);text-decoration:none;word-break:break-all}
       <!-- 2 IMAGE TO 3D RELIEF -->
       <article class="tool-card wide" id="tool-relief">
         <div class="tool-head"><h3>Image → 3D Relief</h3><span class="cat cat-cnc">CNC</span></div>
-        <p class="tool-desc">Upload a photo — bright areas carve shallow, dark areas carve deep. Download raster G-code for relief carving.</p>
-        <div class="fields cols4">
-          <div class="field" style="grid-column:span 2"><label for="relFile">Your image</label>
-            <input id="relFile" type="file" accept="image/*"></div>
+        <p class="tool-desc">Upload a photo — bright areas carve shallow, dark areas carve deep. See the rotatable 3D model, then download STL or raster G-code.</p>
+        <label class="upload-box" for="relFile" id="relDrop">
+          <span class="up-title">⬆ Tap to upload your photo</span>
+          <span class="up-sub">or drag &amp; drop it here · JPG, PNG or WebP · stays on your device</span>
+          <span class="up-name" id="relFileName">No photo yet — sample shown below</span>
+          <input id="relFile" type="file" accept="image/*" aria-label="Upload a photo for the 3D relief">
+        </label>
+        <div class="fields cols4" style="margin-top:14px">
           <div class="field"><label for="relWidth">Width (mm)</label><input id="relWidth" type="number" value="150" min="20" max="2000" step="5"></div>
           <div class="field"><label for="relDepth">Max depth (mm)</label><input id="relDepth" type="number" value="4" min="0.2" max="50" step="0.2"></div>
           <div class="field"><label for="relRes">Detail (columns)</label>
@@ -434,11 +462,18 @@ footer a{color:var(--cyan);text-decoration:none;word-break:break-all}
           <div class="field"><label for="relSafe">Safe Z (mm)</label><input id="relSafe" type="number" value="5" min="0.5" max="100" step="0.5"></div>
         </div>
         <div class="relief-previews">
-          <figure><figcaption>Heightmap</figcaption><canvas id="relHeight" width="440" height="340"></canvas></figure>
-          <figure><figcaption>Relief preview</figcaption><canvas id="relShade" width="440" height="340"></canvas></figure>
+          <figure><figcaption>Your photo</figcaption>
+            <div class="relief-empty" id="relPhotoEmpty">Your uploaded<br>photo appears here</div>
+            <img class="relief-original" id="relOriginal" alt="Your uploaded photo"></figure>
+          <figure><figcaption>Heightmap</figcaption>
+            <canvas id="relHeight" width="440" height="340" aria-label="Heightmap preview"></canvas></figure>
+          <figure><figcaption>3D model — drag to rotate, scroll / pinch to zoom</figcaption>
+            <canvas id="rel3d" width="760" height="520" aria-label="Rotatable 3D relief model preview"></canvas></figure>
         </div>
         <div class="tool-actions">
-          <button type="button" class="tool-btn" id="relDownload">⬇ DOWNLOAD RELIEF .NC</button>
+          <button type="button" class="tool-btn" id="relStl">⬇ DOWNLOAD STL (3D MODEL)</button>
+          <button type="button" class="tool-btn ghost" id="relDownload">⬇ DOWNLOAD RELIEF .NC</button>
+          <button type="button" class="tool-btn ghost" id="relResetView">RESET VIEW</button>
         </div>
         <div class="tool-output" id="relOut" aria-live="polite"></div>
         <p class="note" id="relNote">Showing a sample pattern — upload your image to replace it. Test on scrap first.</p>
@@ -495,7 +530,14 @@ footer a{color:var(--cyan);text-decoration:none;word-break:break-all}
         <div class="tool-head"><h3>Image Compressor</h3><span class="cat cat-web">WEB</span></div>
         <p class="tool-desc">Shrink and convert images (JPG / WebP / PNG) right in your browser. Nothing is uploaded.</p>
         <div class="fields">
-          <div class="field full"><label for="imgFile">Your image</label><input id="imgFile" type="file" accept="image/*"></div>
+          <div class="field full">
+            <label class="upload-box" for="imgFile" id="imgDrop">
+              <span class="up-title">⬆ Tap to upload your image</span>
+              <span class="up-sub">or drag &amp; drop it here · JPG, PNG or WebP</span>
+              <span class="up-name" id="imgFileName">No image chosen yet</span>
+              <input id="imgFile" type="file" accept="image/*" aria-label="Upload an image to compress">
+            </label>
+          </div>
           <div class="field"><label for="imgFormat">Format</label>
             <select id="imgFormat"><option value="image/jpeg">JPG</option><option value="image/webp">WebP</option><option value="image/png">PNG</option></select></div>
           <div class="field"><label for="imgMaxW">Max width (px)</label><input id="imgMaxW" type="number" value="1600" min="100" max="8000" step="50"></div>
@@ -846,53 +888,259 @@ function relSample(){
   }
   x.putImageData(img,0,0);relIsSample=true;relComputeFromCanvas(c);
 }
+function relVal(i,j){
+  var g=relGrid[j*relCols+i];
+  return $("relMode").value==="invert"?1-g:g;
+}
 function relRender(){
   if(!relGrid)return;
-  var invert=$("relMode").value==="invert";
-  [["relHeight",false],["relShade",true]].forEach(function(pair){
-    var c=$(pair[0]),ctx=c.getContext("2d"),shade=pair[1];
-    var cw=c.width/relCols,ch=c.height/relRows;
-    for(var j=0;j<relRows;j++)for(var i=0;i<relCols;i++){
-      var g=relGrid[j*relCols+i];if(invert)g=1-g;
-      var v;
-      if(shade){
-        var gx=(i<relCols-1?relGrid[j*relCols+i+1]:g)-g;
-        var gy=(j<relRows-1?relGrid[(j+1)*relCols+i]:g)-g;
-        if(invert){gx=-gx;gy=-gy;}
-        v=clamp(.28+g*.55+(gx+gy)*2.4,0,1);
-        ctx.fillStyle="rgb("+Math.round(v*90)+","+Math.round(v*200)+","+Math.round(v*255)+")";
-      }else{
-        v=Math.round(g*255);ctx.fillStyle="rgb("+v+","+v+","+v+")";
-      }
-      ctx.fillRect(i*cw,j*ch,cw+1,ch+1);
-    }
-  });
+  var c=$("relHeight"),ctx=c.getContext("2d");
+  var cw=c.width/relCols,ch=c.height/relRows;
+  for(var j=0;j<relRows;j++)for(var i=0;i<relCols;i++){
+    var v=Math.round(relVal(i,j)*255);
+    ctx.fillStyle="rgb("+v+","+v+","+v+")";
+    ctx.fillRect(i*cw,j*ch,cw+1,ch+1);
+  }
   var width=clamp(num("relWidth",150),20,2000),depth=clamp(num("relDepth",4),.2,50);
   var height=width*relRows/relCols;
-  $("relOut").textContent=(relIsSample?"Sample pattern":"Your image")+" · "+relCols+" × "+relRows+
+  var out=$("relOut");out.classList.remove("err");
+  out.textContent=(relIsSample?"Sample pattern":"✓ Your photo is loaded")+" · "+relCols+" × "+relRows+
     " points · carve area "+width.toFixed(0)+" × "+height.toFixed(0)+" mm · max depth "+depth+
-    " mm · stepover "+(width/(relCols-1)).toFixed(2)+" mm";
+    " mm · stepover "+(width/(relCols-1)).toFixed(2)+" mm · drag the 3D model to rotate it";
+  relDraw3D();
 }
-var relSourceCanvas=null;
+
+/* rotatable 3D preview of the heightmap (canvas mesh, no library needed) */
+var relYaw=-0.65,relPitch=0.92,relZoom=1,relTouched=false;
+function relDraw3D(){
+  var c=$("rel3d");if(!c||!relGrid)return;
+  var dpr=Math.min(2,window.devicePixelRatio||1);
+  var W=Math.round(c.clientWidth*dpr),H=Math.round(c.clientHeight*dpr);
+  if(W>0&&H>0&&(c.width!==W||c.height!==H)){c.width=W;c.height=H;}
+  var ctx=c.getContext("2d");
+  ctx.fillStyle="#010612";ctx.fillRect(0,0,c.width,c.height);
+  var width=clamp(num("relWidth",150),20,2000),depth=clamp(num("relDepth",4),.2,50);
+  var heightMm=width*relRows/relCols,maxDim=Math.max(width,heightMm);
+  var aw=width/maxDim,ah=heightMm/maxDim;
+  var zScale=clamp(depth/maxDim*4,.07,.34); /* exaggerated so relief is visible */
+  var step=Math.max(1,Math.ceil(relCols/76));
+  var cols=[],rows=[],i,j;
+  for(i=0;i<relCols;i+=step)cols.push(i);
+  if(cols[cols.length-1]!==relCols-1)cols.push(relCols-1);
+  for(j=0;j<relRows;j+=step)rows.push(j);
+  if(rows[rows.length-1]!==relRows-1)rows.push(relRows-1);
+  var cy=Math.cos(relYaw),sy=Math.sin(relYaw),cp=Math.cos(relPitch),sp=Math.sin(relPitch);
+  var scale=Math.min(c.width,c.height)*0.92*relZoom;
+  function project(ii,jj,z){
+    var x=(ii/(relCols-1)-.5)*aw, y=(jj/(relRows-1)-.5)*ah;
+    var x1=x*cy-y*sy, y1=x*sy+y*cy;
+    var y2=y1*cp-z*sp, z2=y1*sp+z*cp;
+    return [c.width/2+x1*scale, c.height/2+y2*scale, z2];
+  }
+  function pt(ii,jj){return project(ii,jj,relVal(ii,jj)*zScale);}
+  var quads=[];
+  for(var r=0;r<rows.length-1;r++)for(var q=0;q<cols.length-1;q++){
+    var i0=cols[q],i1=cols[q+1],j0=rows[r],j1=rows[r+1];
+    var a=pt(i0,j0),b=pt(i1,j0),d=pt(i1,j1),e=pt(i0,j1);
+    var g=(relVal(i0,j0)+relVal(i1,j0)+relVal(i1,j1)+relVal(i0,j1))/4;
+    var gx=relVal(i1,j0)-relVal(i0,j0), gy=relVal(i0,j1)-relVal(i0,j0);
+    var light=clamp(.34+g*.72-(gx+gy)*1.15,0,1);
+    quads.push({p:[a,b,d,e],z:(a[2]+b[2]+d[2]+e[2])/4,light:light});
+  }
+  /* slab sides down to a base, so it reads as a solid model */
+  var base=-0.045,edges=[];
+  for(q=0;q<cols.length-1;q++){edges.push([cols[q],0,cols[q+1],0]);edges.push([cols[q+1],relRows-1,cols[q],relRows-1]);}
+  for(r=0;r<rows.length-1;r++){edges.push([relCols-1,rows[r],relCols-1,rows[r+1]]);edges.push([0,rows[r+1],0,rows[r]]);}
+  edges.forEach(function(ed){
+    var a=pt(ed[0],ed[1]),b=pt(ed[2],ed[3]);
+    var a2=project(ed[0],ed[1],base),b2=project(ed[2],ed[3],base);
+    quads.push({p:[a,b,b2,a2],z:(a[2]+b[2]+a2[2]+b2[2])/4-.001,light:.16});
+  });
+  quads.sort(function(m,n){return m.z-n.z;});
+  quads.forEach(function(quad){
+    var L=quad.light;
+    ctx.beginPath();
+    quad.p.forEach(function(p,idx){idx?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]);});
+    ctx.closePath();
+    ctx.fillStyle="rgb("+Math.round(10+L*70)+","+Math.round(45+L*175)+","+Math.round(85+L*170)+")";
+    ctx.fill();
+  });
+}
+(function(){
+  var c=$("rel3d"),pointers={},lastPinch=0;
+  c.addEventListener("pointerdown",function(e){
+    relTouched=true;pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+    try{c.setPointerCapture(e.pointerId);}catch(err){}
+  });
+  c.addEventListener("pointermove",function(e){
+    var prev=pointers[e.pointerId];if(!prev)return;
+    var dx=e.clientX-prev.x,dy=e.clientY-prev.y;
+    pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+    var ids=Object.keys(pointers);
+    if(ids.length===2){
+      var a=pointers[ids[0]],b=pointers[ids[1]];
+      var dist=Math.hypot(a.x-b.x,a.y-b.y);
+      if(lastPinch>0)relZoom=clamp(relZoom*dist/lastPinch,.55,2.6);
+      lastPinch=dist;
+    }else{
+      relYaw+=dx*.011;relPitch=clamp(relPitch+dy*.008,.18,1.45);
+    }
+    relDraw3D();
+  });
+  function endPointer(e){delete pointers[e.pointerId];lastPinch=0;}
+  c.addEventListener("pointerup",endPointer);
+  c.addEventListener("pointercancel",endPointer);
+  c.addEventListener("wheel",function(e){
+    e.preventDefault();relTouched=true;
+    relZoom=clamp(relZoom*(e.deltaY<0?1.1:.9),.55,2.6);relDraw3D();
+  },{passive:false});
+  $("relResetView").addEventListener("click",function(){
+    relYaw=-0.65;relPitch=0.92;relZoom=1;relDraw3D();
+  });
+  addEventListener("resize",relDraw3D);
+  if(!matchMedia("(prefers-reduced-motion: reduce)").matches){
+    setInterval(function(){
+      if(relTouched||document.hidden)return;
+      var r=c.getBoundingClientRect();
+      if(r.bottom<0||r.top>innerHeight)return;
+      relYaw+=.012;relDraw3D();
+    },70);
+  }
+})();
+
+/* photo upload: several decode paths so phone browsers / in-app webviews work */
+var relSourceCanvas=null,relPhotoUrl=null;
+function relFail(name){
+  var msg="✕ Could not open "+(name||"that photo")+". Please try a JPG or PNG photo — "+
+    "iPhone HEIC photos sometimes cannot open in the browser; share/export it as JPG first, then upload again.";
+  var out=$("relOut");out.classList.add("err");out.textContent=msg;
+  $("relNote").textContent=msg;
+  $("relFileName").textContent="Upload failed — tap to try another photo";
+}
+function relUseSource(src,srcW,srcH,file){
+  if(!srcW||!srcH){relFail(file&&file.name);return;}
+  var scale=Math.min(1,900/srcW,900/srcH);
+  var c=document.createElement("canvas");
+  c.width=Math.max(2,Math.round(srcW*scale));
+  c.height=Math.max(2,Math.round(srcH*scale));
+  var ctx=c.getContext("2d");
+  ctx.fillStyle="#ffffff";ctx.fillRect(0,0,c.width,c.height);
+  ctx.drawImage(src,0,0,c.width,c.height);
+  relSourceCanvas=c;relIsSample=false;
+  if(relPhotoUrl)URL.revokeObjectURL(relPhotoUrl);
+  relPhotoUrl=URL.createObjectURL(file);
+  var img=$("relOriginal");img.src=relPhotoUrl;img.style.display="block";
+  $("relPhotoEmpty").style.display="none";
+  $("relFileName").textContent="✓ "+file.name+" ("+fmtBytes(file.size)+") — tap to change photo";
+  relComputeFromCanvas(c);
+  $("relNote").textContent="✓ Photo loaded: "+file.name+" — drag the 3D model to rotate, adjust width/depth, then download STL or .NC. Test on scrap first.";
+}
+function relDecodeWithImage(file,makeUrl){
+  return new Promise(function(resolve,reject){
+    var img=new Image(),url;
+    try{url=makeUrl();}catch(e){reject(e);return;}
+    img.onload=function(){resolve({src:img,w:img.naturalWidth,h:img.naturalHeight});};
+    img.onerror=function(){reject(new Error("decode"));};
+    img.src=url;
+  });
+}
+function relHandleFile(f){
+  if(!f)return;
+  var isImage=(f.type&&f.type.indexOf("image/")===0)||/\.(jpe?g|png|webp|gif|bmp|avif|heic|heif)$/i.test(f.name||"");
+  if(!isImage){relFail(f.name);return;}
+  $("relFileName").textContent="Loading "+f.name+"…";
+  var out=$("relOut");out.classList.remove("err");out.textContent="Loading your photo…";
+  var attempts=[];
+  if(window.createImageBitmap){
+    attempts.push(function(){
+      var p;
+      try{p=createImageBitmap(f,{imageOrientation:"from-image"});}
+      catch(e){p=createImageBitmap(f);}
+      return p.then(function(bmp){return{src:bmp,w:bmp.width,h:bmp.height};});
+    });
+  }
+  attempts.push(function(){return relDecodeWithImage(f,function(){return URL.createObjectURL(f);});});
+  attempts.push(function(){
+    return new Promise(function(resolve,reject){
+      var reader=new FileReader();
+      reader.onload=function(){relDecodeWithImage(f,function(){return reader.result;}).then(resolve,reject);};
+      reader.onerror=function(){reject(new Error("read"));};
+      reader.readAsDataURL(f);
+    });
+  });
+  (function tryNext(idx){
+    if(idx>=attempts.length){relFail(f.name);return;}
+    attempts[idx]().then(function(r){relUseSource(r.src,r.w,r.h,f);},
+      function(){tryNext(idx+1);});
+  })(0);
+}
 $("relFile").addEventListener("change",function(){
-  var f=this.files&&this.files[0];if(!f)return;
-  var url=URL.createObjectURL(f),img=new Image();
-  img.onload=function(){
-    var c=document.createElement("canvas");
-    var scale=Math.min(1,900/img.naturalWidth);
-    c.width=Math.max(2,Math.round(img.naturalWidth*scale));
-    c.height=Math.max(2,Math.round(img.naturalHeight*scale));
-    c.getContext("2d").drawImage(img,0,0,c.width,c.height);
-    relSourceCanvas=c;relIsSample=false;relComputeFromCanvas(c);
-    $("relNote").textContent="Image loaded: "+f.name+" — adjust width/depth, then download. Test on scrap first.";
-    URL.revokeObjectURL(url);
-  };
-  img.onerror=function(){$("relNote").textContent="Could not read that image — try a JPG or PNG.";};
-  img.src=url;
+  var f=this.files&&this.files[0];
+  this.value=""; /* clearing lets the same photo be picked again */
+  relHandleFile(f);
+});
+function bindDrop(el,handler){
+  if(!el)return;
+  ["dragenter","dragover"].forEach(function(ev){
+    el.addEventListener(ev,function(e){e.preventDefault();el.classList.add("drag");});
+  });
+  ["dragleave","drop"].forEach(function(ev){
+    el.addEventListener(ev,function(e){e.preventDefault();el.classList.remove("drag");});
+  });
+  el.addEventListener("drop",function(e){
+    var f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];
+    if(f)handler(f);
+  });
+}
+bindDrop($("relDrop"),relHandleFile);
+$("tool-relief").addEventListener("paste",function(e){
+  var f=e.clipboardData&&e.clipboardData.files&&e.clipboardData.files[0];
+  if(f){e.preventDefault();relHandleFile(f);}
 });
 ["relWidth","relDepth","relMode"].forEach(function(id){$(id).addEventListener("input",relRender);$(id).addEventListener("change",relRender);});
 $("relRes").addEventListener("change",function(){
   if(relSourceCanvas)relComputeFromCanvas(relSourceCanvas);else relSample();
+});
+$("relStl").addEventListener("click",function(){
+  if(!relGrid)return;
+  var width=clamp(num("relWidth",150),20,2000),depth=clamp(num("relDepth",4),.2,50);
+  var height=width*relRows/relCols,dx=width/(relCols-1),dy=height/(relRows-1),base=-2;
+  function P(i,j){return[i*dx,(relRows-1-j)*dy,relVal(i,j)*depth];}
+  function B(i,j){return[i*dx,(relRows-1-j)*dy,base];}
+  var tris=[];
+  for(var j=0;j<relRows-1;j++)for(var i=0;i<relCols-1;i++){
+    tris.push([P(i,j),P(i,j+1),P(i+1,j+1)]);
+    tris.push([P(i,j),P(i+1,j+1),P(i+1,j)]);
+  }
+  for(i=0;i<relCols-1;i++){
+    tris.push([P(i,relRows-1),B(i,relRows-1),B(i+1,relRows-1)]);
+    tris.push([P(i,relRows-1),B(i+1,relRows-1),P(i+1,relRows-1)]);
+    tris.push([P(i+1,0),B(i+1,0),B(i,0)]);
+    tris.push([P(i+1,0),B(i,0),P(i,0)]);
+  }
+  for(j=0;j<relRows-1;j++){
+    tris.push([P(0,j),B(0,j),B(0,j+1)]);
+    tris.push([P(0,j),B(0,j+1),P(0,j+1)]);
+    tris.push([P(relCols-1,j+1),B(relCols-1,j+1),B(relCols-1,j)]);
+    tris.push([P(relCols-1,j+1),B(relCols-1,j),P(relCols-1,j)]);
+  }
+  tris.push([B(0,0),B(relCols-1,0),B(relCols-1,relRows-1)]);
+  tris.push([B(0,0),B(relCols-1,relRows-1),B(0,relRows-1)]);
+  var buf=new ArrayBuffer(84+tris.length*50),view=new DataView(buf);
+  view.setUint32(80,tris.length,true);
+  tris.forEach(function(tri,t){
+    var a=tri[0],b=tri[1],d=tri[2];
+    var ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2];
+    var vx=d[0]-a[0],vy=d[1]-a[1],vz=d[2]-a[2];
+    var nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+    var len=Math.hypot(nx,ny,nz)||1,off=84+t*50;
+    [nx/len,ny/len,nz/len].concat(a,b,d).forEach(function(v,k){
+      view.setFloat32(off+k*4,v,true);
+    });
+  });
+  download("anonx-relief.stl",new Blob([buf],{type:"model/stl"}));
+  $("relNote").textContent="✓ STL 3D model downloaded ("+tris.length.toLocaleString("en-US")+
+    " triangles, "+width.toFixed(0)+" × "+height.toFixed(0)+" × "+(depth+2).toFixed(1)+" mm).";
 });
 $("relDownload").addEventListener("click",function(){
   if(!relGrid)return;
@@ -987,10 +1235,11 @@ function imgProcess(){
   var format=$("imgFormat").value,maxW=clamp(num("imgMaxW",1600),100,8000),
       q=parseInt($("imgQ").value,10)/100;
   $("imgQVal").textContent=Math.round(q*100)+"%";
-  var scale=Math.min(1,maxW/imgSource.naturalWidth);
+  var srcW=imgSource.naturalWidth||imgSource.width,srcH=imgSource.naturalHeight||imgSource.height;
+  var scale=Math.min(1,maxW/srcW);
   var c=document.createElement("canvas");
-  c.width=Math.max(1,Math.round(imgSource.naturalWidth*scale));
-  c.height=Math.max(1,Math.round(imgSource.naturalHeight*scale));
+  c.width=Math.max(1,Math.round(srcW*scale));
+  c.height=Math.max(1,Math.round(srcH*scale));
   var ctx=c.getContext("2d");
   if(format==="image/jpeg"){ctx.fillStyle="#ffffff";ctx.fillRect(0,0,c.width,c.height);}
   ctx.drawImage(imgSource,0,0,c.width,c.height);
@@ -1009,14 +1258,50 @@ function imgProcess(){
       " — tap Download.";
   },format,q);
 }
-$("imgFile").addEventListener("change",function(){
-  var f=this.files&&this.files[0];if(!f)return;
+function imgHandleFile(f){
+  if(!f)return;
   imgOrigSize=f.size;imgName=f.name.replace(/\.[^.]+$/,"")+"-anonx";
-  var url=URL.createObjectURL(f),img=new Image();
-  img.onload=function(){imgSource=img;imgProcess();};
-  img.onerror=function(){$("imgMsg").textContent="Could not read that image — try a JPG or PNG.";};
-  img.src=url;
+  $("imgFileName").textContent="Loading "+f.name+"…";
+  var msg=$("imgMsg");msg.classList.remove("err");msg.textContent="Loading your image…";
+  function ok(src){
+    imgSource=src;
+    $("imgFileName").textContent="✓ "+f.name+" ("+fmtBytes(f.size)+") — tap to change image";
+    imgProcess();
+  }
+  function fail(){
+    msg.classList.add("err");
+    msg.textContent="✕ Could not open "+f.name+". Please try a JPG or PNG — iPhone HEIC photos sometimes cannot open in the browser; export it as JPG first.";
+    $("imgFileName").textContent="Upload failed — tap to try another image";
+  }
+  function viaImage(){
+    var img=new Image();
+    img.onload=function(){ok(img);};
+    img.onerror=function(){
+      var reader=new FileReader();
+      reader.onload=function(){
+        var img2=new Image();
+        img2.onload=function(){ok(img2);};
+        img2.onerror=fail;
+        img2.src=reader.result;
+      };
+      reader.onerror=fail;
+      reader.readAsDataURL(f);
+    };
+    img.src=URL.createObjectURL(f);
+  }
+  if(window.createImageBitmap){
+    var bmpPromise;
+    try{bmpPromise=createImageBitmap(f,{imageOrientation:"from-image"});}
+    catch(e){bmpPromise=createImageBitmap(f);}
+    bmpPromise.then(ok,function(){viaImage();});
+  }else viaImage();
+}
+$("imgFile").addEventListener("change",function(){
+  var f=this.files&&this.files[0];
+  this.value="";
+  imgHandleFile(f);
 });
+bindDrop($("imgDrop"),imgHandleFile);
 ["imgFormat","imgMaxW","imgQ"].forEach(function(id){
   $(id).addEventListener("input",imgProcess);$(id).addEventListener("change",imgProcess);
 });
