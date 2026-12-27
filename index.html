@@ -223,6 +223,28 @@ canvas.preview{width:100%;height:auto;aspect-ratio:900/340;display:block;margin-
 .rel-renderer-note{font-family:var(--mono);font-size:11px;line-height:1.55;color:var(--muted);
   margin-top:7px;min-height:17px}
 .rel-renderer-note b{color:var(--lime)}
+.rel-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;list-style:none;margin:0 0 14px;padding:0}
+.rel-steps li{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;
+  padding:11px 13px;background:rgba(255,255,255,.025);min-width:0;opacity:.62;transition:opacity .25s,border-color .25s,background .25s}
+.rel-steps .st-n{flex:none;width:27px;height:27px;border-radius:50%;display:grid;place-items:center;
+  font-family:var(--mono);font-size:12.5px;font-weight:700;color:var(--muted);
+  border:1px solid var(--line);background:rgba(1,7,22,.7)}
+.rel-steps .st-t{font-weight:800;font-size:13.5px;line-height:1.25;min-width:0}
+.rel-steps .st-s{display:block;font-family:var(--mono);font-weight:400;font-size:10px;letter-spacing:.05em;
+  color:var(--muted);margin-top:2px;line-height:1.35}
+.rel-steps li.is-active{opacity:1;border-color:rgba(69,184,212,.65);background:rgba(69,184,212,.08)}
+.rel-steps li.is-active .st-n{color:#00141d;background:var(--cyan);border-color:transparent}
+.rel-steps li.is-done{opacity:1;border-color:rgba(76,195,138,.5)}
+.rel-steps li.is-done .st-n{color:#04160c;background:var(--lime);border-color:transparent}
+.rel-status{font-family:var(--mono);font-size:12px;line-height:1.6;color:var(--muted);
+  margin-top:12px;min-height:19px}
+.rel-status b{color:var(--lime)}
+@media (max-width:560px){
+  .rel-steps{gap:7px}
+  .rel-steps li{flex-direction:column;align-items:flex-start;gap:7px;padding:10px}
+  .rel-steps .st-t{font-size:12.5px}
+  .rel-steps .st-s{display:none}
+}
 #relHeight{object-fit:contain}
 .relief-original{width:100%;height:230px;object-fit:contain;display:none;border:1px solid var(--line);
   border-radius:14px;background:#010612}
@@ -540,39 +562,52 @@ canvas.preview{border-radius:12px;border-color:rgba(148,175,205,.28);
 
       <!-- 2 IMAGE TO 3D RELIEF -->
       <article class="tool-card wide" id="tool-relief">
-        <div class="tool-head"><h3>Image → 3D Relief</h3><span class="cat cat-cnc">CNC</span></div>
-        <p class="tool-desc">Upload a photo — bright areas raised, dark areas deep. Edge-preserving smoothing keeps faces and shapes clean while detail enhancement brings back fine texture. Rotate the smooth 3D model, then download a high-resolution STL or G-code.</p>
+        <div class="tool-head"><h3>Photo → Depth Map → 3D Relief</h3><span class="cat cat-cnc">CNC</span></div>
+        <p class="tool-desc">Your photo is first converted into a real <strong>depth / height map</strong> — near subject raised, background deep — then that depth is smoothed into a clean carved relief. AI depth (Depth-Anything Small) runs in your browser; if it cannot load, a smart depth estimate is used instantly instead. Nothing is uploaded.</p>
+        <ol class="rel-steps" aria-label="Relief pipeline steps">
+          <li id="relStep1"><span class="st-n">1</span><span class="st-t">Photo<span class="st-s">your normal image</span></span></li>
+          <li id="relStep2"><span class="st-n">2</span><span class="st-t">Depth / Height Map<span class="st-s">bright = near · dark = far</span></span></li>
+          <li id="relStep3"><span class="st-n">3</span><span class="st-t">Smooth Relief 3D<span class="st-s">drag to rotate · STL / .NC</span></span></li>
+        </ol>
         <label class="upload-box" for="relFile" id="relDrop">
           <span class="up-title">⬆ Tap to upload your photo</span>
           <span class="up-sub">or drag &amp; drop it here · JPG, PNG or WebP · stays on your device</span>
-          <span class="up-name" id="relFileName">No photo yet — sample relief shown below</span>
+          <span class="up-name" id="relFileName">Sample scene shown below — upload your photo</span>
           <input id="relFile" type="file" accept="image/*" aria-label="Upload a photo for the 3D relief">
         </label>
-        <div class="fields cols4" style="margin-top:14px">
-          <div class="field"><label for="relWidth">Width (mm)</label><input id="relWidth" type="number" value="150" min="20" max="2000" step="5"></div>
-          <div class="field"><label for="relDepth">Max depth (mm)</label><input id="relDepth" type="number" value="4" min="0.2" max="50" step="0.2"></div>
-          <div class="field"><label for="relRes">Detail (resolution)</label>
-            <select id="relRes"><option value="160">160 · fast</option><option value="256" selected>256 · high detail</option><option value="320">320 · fine</option><option value="384">384 · ultra</option></select></div>
-          <div class="field"><label for="relMode">Mode</label>
-            <select id="relMode"><option value="normal">Normal (dark = deep)</option><option value="invert">Invert (bright = deep)</option></select></div>
+        <div class="rel-status" id="relDepthStatus" aria-live="polite">Sample scene loaded. Upload a photo to estimate its depth.</div>
+        <div class="fields cols4" style="margin-top:8px">
+          <div class="field"><label for="relDepth">Depth <b id="relDepthVal">4 mm</b></label>
+            <input id="relDepth" type="range" min="0.5" max="15" step="0.5" value="4"></div>
           <div class="field"><label for="relSmooth">Smooth <b id="relSmoothVal">72</b></label>
             <input id="relSmooth" type="range" min="0" max="100" value="72"></div>
-          <div class="field"><label for="relEnhance">Detail enhance <b id="relEnhanceVal">22</b></label>
-            <input id="relEnhance" type="range" min="0" max="100" value="22"></div>
-          <div class="field"><label for="relContrast">Contrast <b id="relContrastVal">50</b></label>
-            <input id="relContrast" type="range" min="0" max="100" value="50"></div>
+          <div class="field"><label for="relEnhance">Detail <b id="relEnhanceVal">30</b></label>
+            <input id="relEnhance" type="range" min="0" max="100" value="30"></div>
+          <div class="field"><label for="relContrast">Contrast <b id="relContrastVal">54</b></label>
+            <input id="relContrast" type="range" min="0" max="100" value="54"></div>
+          <div class="field"><label for="relWidth">Width (mm)</label><input id="relWidth" type="number" value="150" min="20" max="2000" step="5"></div>
+          <div class="field"><label for="relBase">Base thickness (mm)</label><input id="relBase" type="number" value="2" min="0" max="20" step="0.5"></div>
+          <div class="field"><label for="relRes">Resolution</label>
+            <select id="relRes"><option value="192">192 · fast</option><option value="256" selected>256 · high detail</option><option value="320">320 · fine</option><option value="384">384 · ultra</option></select></div>
+          <div class="field"><label for="relDepthEngine">Depth engine</label>
+            <select id="relDepthEngine">
+              <option value="auto" selected>AI depth · best (28 MB first time)</option>
+              <option value="fast">Fast smart depth · no download</option>
+            </select></div>
+          <div class="field"><label for="relMode">Mode</label>
+            <select id="relMode"><option value="normal">Normal (near = raised)</option><option value="invert">Invert (near = deep)</option></select></div>
           <div class="field"><label for="relFeed">Feed (mm/min)</label><input id="relFeed" type="number" value="1500" min="50" max="20000" step="50"></div>
           <div class="field"><label for="relSafe">Safe Z (mm)</label><input id="relSafe" type="number" value="5" min="0.5" max="100" step="0.5"></div>
-          <div class="field span3"><label>Best result</label>
-            <p class="note" style="margin:0">Clear photo, plain background, good light. More <b>Smooth</b> = cleaner surface, more <b>Detail</b> = sharper texture.</p></div>
+          <div class="field"><label>Best result</label>
+            <p class="note" style="margin:0">Clear subject, good light. <b>Smooth</b> cleans, <b>Detail</b> sharpens.</p></div>
         </div>
         <div class="relief-previews">
-          <figure><figcaption>Your photo</figcaption>
+          <figure><figcaption>1 · Photo</figcaption>
             <div class="relief-empty" id="relPhotoEmpty">Your uploaded<br>photo appears here</div>
             <img class="relief-original" id="relOriginal" alt="Your uploaded photo"></figure>
-          <figure><figcaption>Heightmap (smooth)</figcaption>
-            <canvas id="relHeight" width="440" height="340" aria-label="Heightmap preview"></canvas></figure>
-          <figure><figcaption>3D model — drag to rotate, scroll / pinch to zoom</figcaption>
+          <figure><figcaption>2 · Depth / height map</figcaption>
+            <canvas id="relHeight" width="440" height="340" aria-label="Depth and height map preview, bright areas raised"></canvas></figure>
+          <figure><figcaption>3 · Smooth relief — drag to rotate, pinch to zoom</figcaption>
             <div class="rel3d-wrap" id="rel3dWrap">
               <canvas id="rel3d" width="760" height="520" aria-label="Rotatable 3D relief model preview"></canvas>
               <canvas id="rel3dFallback" width="760" height="520" hidden
@@ -583,10 +618,11 @@ canvas.preview{border-radius:12px;border-color:rgba(148,175,205,.28);
         <div class="tool-actions">
           <button type="button" class="tool-btn" id="relStl">⬇ DOWNLOAD STL (3D MODEL)</button>
           <button type="button" class="tool-btn ghost" id="relDownload">⬇ DOWNLOAD RELIEF .NC</button>
+          <button type="button" class="tool-btn ghost" id="relDepthPng">⬇ DEPTH MAP PNG</button>
           <button type="button" class="tool-btn ghost" id="relResetView">RESET VIEW</button>
         </div>
         <div class="tool-output" id="relOut" aria-live="polite"></div>
-        <p class="note" id="relNote">Sample relief shown — upload your image to replace it. Test on scrap first.</p>
+        <p class="note" id="relNote">Sample relief shown — upload your photo and watch step 2 build its depth map. Test on scrap first.</p>
       </article>
 
       <!-- 3 PASSWORD -->
@@ -1264,14 +1300,22 @@ ggSyncShapeUI();
 ggGenerate();
 
 
-/* ---------- 2. Image to 3D relief (high-detail, smooth) ----------
-   Pipeline: percentile contrast stretch -> edge-preserving bilateral
-   smoothing (keeps faces/edges clean, removes photo noise) -> two-scale
-   detail enhancement (unsharp + local contrast) -> contrast/gamma curve.
-   Preview is a smooth-shaded WebGL mesh with real surface normals;
-   STL exports at full grid resolution, G-code is tolerance-simplified. */
+/* ---------- 2. Photo -> Depth/Height Map -> Smooth Relief ----------
+   Stage 1: depth estimation. On upload, Depth-Anything Small (ONNX,
+   ~28 MB, cached by the browser after first use) runs fully in the
+   browser via ONNX Runtime Web. If the CDN/model is blocked or the
+   device is offline, an improved multi-scale smart-depth estimate
+   (saliency + background distance + centre/vertical priors, edge-aware
+   filtered by the photo) is already on screen, so upload never breaks.
+   Stage 2: height processing - joint-bilateral smoothing, photo
+   detail (high-pass) blend, contrast curve, plaque edge taper.
+   Stage 3: smooth-shaded WebGL relief (2D software fallback),
+   STL with base thickness + tolerance-simplified relief G-code. */
 var relGrid=null,relRows=0,relCols=0,relIsSample=true;
 var relSourceCanvas=null,relPhotoUrl=null;
+var relDepthGrid=null,relLumGrid=null,relRgbGrid=null;
+var relDepthLabel="Sample depth",relSourceId=0,relSampleDepthCanvas=null;
+var relAIDepth=null; /* {data,w,h,sourceId} native-resolution AI depth */
 var relYaw=-0.65,relPitch=0.92,relZoom=1,relLastTouch=0,relVisible=false;
 var relProcessToken=0,relDebounce=null,relInvert=false;
 /* Renderer state: "pending" -> "webgl" or "2d" (software fallback).
@@ -1282,13 +1326,22 @@ var relRenderer="pending",relSoftMesh=null,relGLVerified=false,relLastDraw=0;
 var relForce2D=/[?&]relief2d=1(?:&|$)/.test(location.search)||
   window.__ANONX_FORCE_2D__===true;
 function relSetRendererNote(html){var n=$("relRendererNote");if(n)n.innerHTML=html;}
-
+function relSetSteps(s1,s2,s3,statusHtml){
+  [["relStep1",s1],["relStep2",s2],["relStep3",s3]].forEach(function(p){
+    var el=$(p[0]);if(!el)return;
+    el.classList.toggle("is-active",p[1]==="active");
+    el.classList.toggle("is-done",p[1]==="done");
+  });
+  if(statusHtml!=null){var st=$("relDepthStatus");if(st)st.innerHTML=statusHtml;}
+}
 function relSyncLabels(){
+  $("relDepthVal").textContent=$("relDepth").value+" mm";
   $("relSmoothVal").textContent=$("relSmooth").value;
   $("relEnhanceVal").textContent=$("relEnhance").value;
   $("relContrastVal").textContent=$("relContrast").value;
 }
 function relBoxBlur(src,cols,rows,radius){
+  radius=Math.max(1,Math.round(radius));
   var tmp=new Float32Array(cols*rows),out=new Float32Array(cols*rows),x,y,k;
   var win=2*radius+1;
   for(y=0;y<rows;y++){
@@ -1319,7 +1372,6 @@ function relBilateral(src,cols,rows,radius,sigmaR){
     weights[wi]=Math.exp(-(dx*dx+dy*dy)/(2*radius*radius*0.72));
     offsets[wi]=dy*cols+dx;
   }
-  /* range-weight lookup table: Math.exp per tap is far too slow on phones */
   var lut=new Float32Array(256),li;
   for(li=0;li<256;li++){var lv=li/255;lut[li]=Math.exp(-lv*lv*inv);}
   for(y=0;y<rows;y++){
@@ -1350,53 +1402,185 @@ function relBilateral(src,cols,rows,radius,sigmaR){
   }
   return out;
 }
-function relProcess(raw,cols,rows){
-  var n=cols*rows,i,g=new Float32Array(n);
-  /* percentile stretch: use the full carving depth even for washed-out photos */
-  var hist=new Uint32Array(256);
-  for(i=0;i<n;i++)hist[clamp(Math.round(raw[i]*255),0,255)]++;
-  var loCount=n*0.015,hiCount=n*0.985,acc=0,lo=0,hi=255,b;
-  for(b=0;b<256;b++){acc+=hist[b];if(acc>=loCount){lo=b;break;}}
-  acc=0;
-  for(b=0;b<256;b++){acc+=hist[b];if(acc>=hiCount){hi=b;break;}}
-  if(hi-lo<24){lo=0;hi=255;}
-  for(i=0;i<n;i++)g[i]=clamp((raw[i]*255-lo)/(hi-lo),0,1);
-  /* edge-preserving smoothing */
+/* Joint bilateral filter: smooths depth `input`, but smoothing
+   weights come from the photo `guide`, so smoothing stops at real
+   subject edges. Unlike a guided filter it never injects photo
+   brightness into height (bright sky must stay far, dark hair near). */
+function relJointBilateral(guide,input,cols,rows,radius,sigmaR){
+  var out=new Float32Array(cols*rows),dx,dy,x,y;
+  var inv=1/(2*sigmaR*sigmaR),span=2*radius+1,taps=span*span;
+  var weights=new Float32Array(taps),offsets=new Int32Array(taps),wi=0;
+  for(dy=-radius;dy<=radius;dy++)for(dx=-radius;dx<=radius;dx++,wi++){
+    weights[wi]=Math.exp(-(dx*dx+dy*dy)/(2*radius*radius*0.72));
+    offsets[wi]=dy*cols+dx;
+  }
+  var lut=new Float32Array(256),li;
+  for(li=0;li<256;li++){var lv=li/255;lut[li]=Math.exp(-lv*lv*inv);}
+  for(y=0;y<rows;y++){
+    var interiorY=y>=radius&&y<rows-radius;
+    for(x=0;x<cols;x++){
+      var idx=y*cols+x,center=guide[idx],sum=0,wsum=0,k;
+      if(interiorY&&x>=radius&&x<cols-radius){
+        for(k=0;k<taps;k++){
+          var o=idx+offsets[k],d=guide[o]-center;
+          var di=d<0?-d:d;di=(di*255)|0;if(di>255)di=255;
+          var w=weights[k]*lut[di];
+          sum+=input[o]*w;wsum+=w;
+        }
+      }else{
+        k=0;
+        for(dy=-radius;dy<=radius;dy++){
+          var yy=clamp(y+dy,0,rows-1)*cols;
+          for(dx=-radius;dx<=radius;dx++,k++){
+            var o2=yy+clamp(x+dx,0,cols-1),d2=guide[o2]-center;
+            var dj=d2<0?-d2:d2;dj=(dj*255)|0;if(dj>255)dj=255;
+            var w2=weights[k]*lut[dj];
+            sum+=input[o2]*w2;wsum+=w2;
+          }
+        }
+      }
+      out[idx]=sum/wsum;
+    }
+  }
+  return out;
+}
+function relNormalize(src,loP,hiP){
+  var n=src.length,i,out=new Float32Array(n);
+  var sorted=Float32Array.from(src);sorted.sort();
+  var lo=sorted[clamp(Math.floor(n*loP),0,n-1)];
+  var hi=sorted[clamp(Math.floor(n*hiP),0,n-1)];
+  if(hi-lo<1e-6){for(i=0;i<n;i++)out[i]=0.5;return out;}
+  for(i=0;i<n;i++)out[i]=clamp((src[i]-lo)/(hi-lo),0,1);
+  return out;
+}
+function relResample(src,sw,sh,cols,rows){
+  var out=new Float32Array(cols*rows),x,y;
+  for(y=0;y<rows;y++){
+    var fy=rows>1?y*(sh-1)/(rows-1):0,y0=Math.floor(fy),y1=Math.min(y0+1,sh-1),ty=fy-y0;
+    for(x=0;x<cols;x++){
+      var fx=cols>1?x*(sw-1)/(cols-1):0,x0=Math.floor(fx),x1=Math.min(x0+1,sw-1),tx=fx-x0;
+      var a=src[y0*sw+x0],b=src[y0*sw+x1],c=src[y1*sw+x0],d=src[y1*sw+x1];
+      out[y*cols+x]=(a*(1-tx)+b*tx)*(1-ty)+(c*(1-tx)+d*tx)*ty;
+    }
+  }
+  return out;
+}
+/* ---- Stage 1b: smart depth fallback (no download, instant) ----
+   Multi-scale cues: distance from the border/background colour,
+   saturation, sharpness, centre and vertical priors, plus a little
+   luminance. Line-art / logos (flat, low colour) keep luminance as
+   height, which is exactly right for carving them. */
+function relSmartDepth(data,cols,rows){
+  var n=cols*rows,i,x,y;
+  var lum=new Float32Array(n),sat=new Float32Array(n),bgDist=new Float32Array(n);
+  var br=0,bg=0,bb=0,bc=0,satSum=0,extreme=0;
+  for(y=0;y<rows;y++)for(x=0;x<cols;x++){
+    if(x===0||y===0||x===cols-1||y===rows-1){
+      i=y*cols+x;br+=data[i*4];bg+=data[i*4+1];bb+=data[i*4+2];bc++;
+    }
+  }
+  br/=bc;bg/=bc;bb/=bc;
+  for(i=0;i<n;i++){
+    var r=data[i*4]/255,g=data[i*4+1]/255,b=data[i*4+2]/255;
+    var mx=Math.max(r,g,b),mn=Math.min(r,g,b);
+    lum[i]=0.299*r+0.587*g+0.114*b;
+    sat[i]=mx>0?(mx-mn)/mx:0;satSum+=sat[i];
+    if(lum[i]<0.15||lum[i]>0.85)extreme++;
+    var dr=r-br/255,dg=g-bg/255,db=b-bb/255;
+    bgDist[i]=Math.sqrt(dr*dr+dg*dg+db*db);
+  }
+  var lumN=relNormalize(lum,0.01,0.99);
+  var bgN=relNormalize(bgDist,0.02,0.98);
+  /* sharpness: gradient energy of a lightly blurred luminance */
+  var blurL=relBoxBlur(lumN,cols,rows,1);
+  var edge=new Float32Array(n);
+  for(y=0;y<rows;y++)for(x=0;x<cols;x++){
+    i=y*cols+x;
+    var gx=blurL[y*cols+Math.min(x+1,cols-1)]-blurL[y*cols+Math.max(x-1,0)];
+    var gy=blurL[Math.min(y+1,rows-1)*cols+x]-blurL[Math.max(y-1,0)*cols+x];
+    edge[i]=Math.sqrt(gx*gx+gy*gy);
+  }
+  var sharp=relNormalize(relBoxBlur(edge,cols,rows,Math.max(2,Math.round(Math.max(cols,rows)/64))),0.05,0.98);
+  var avgSat=satSum/n,lineArt=clamp((0.16-avgSat)/0.16,0,1)*clamp((extreme/n-0.35)/0.4,0,1);
+  var shape=new Float32Array(n);
+  for(y=0;y<rows;y++)for(x=0;x<cols;x++){
+    i=y*cols+x;
+    var cx=(x/(cols-1)-0.5)*2,cy=(y/(rows-1)-0.5)*2;
+    var centre=Math.exp(-(cx*cx*0.9+cy*cy*1.15)*1.15);
+    var vertical=y/(rows-1);
+    var saliency=clamp(0.48*bgN[i]+0.20*sat[i]+0.18*sharp[i]+0.14*centre,0,1);
+    var photoDepth=0.40*saliency+0.20*centre+0.13*vertical+0.27*lumN[i];
+    shape[i]=photoDepth*(1-lineArt)+lumN[i]*lineArt;
+  }
+  var longEdge=Math.max(cols,rows);
+  var edgeAware=relJointBilateral(lumN,shape,cols,rows,3,0.10);
+  edgeAware=relJointBilateral(lumN,edgeAware,cols,rows,3,0.10);
+  var wide=relBoxBlur(edgeAware,cols,rows,Math.max(3,Math.round(longEdge/22)));
+  var out=new Float32Array(n);
+  for(i=0;i<n;i++)out[i]=edgeAware[i]*0.78+wide[i]*0.22;
+  return relNormalize(out,0.01,0.99);
+}
+/* ---- Stage 2: depth -> beautiful smooth height ---- */
+function relProcessHeight(depth,lum,cols,rows){
+  var n=cols*rows,i,longEdge=Math.max(cols,rows);
+  var g=relNormalize(depth,0.01,0.99);
+  var lumN=relNormalize(lum,0.01,0.99);
   var smooth=parseInt($("relSmooth").value,10)||0;
   if(smooth>2){
-    var passes=smooth<35?1:smooth<72?2:3;
-    var radius=smooth>76?3:2;
-    var sigmaR=0.07+(smooth/100)*0.15;
-    var sm=g;
-    for(var p=0;p<passes;p++)sm=relBilateral(sm,cols,rows,radius,sigmaR);
-    var alpha=clamp(smooth/50,0,1);
-    if(alpha<1)for(i=0;i<n;i++)g[i]=g[i]*(1-alpha)+sm[i]*alpha;
-    else g=sm;
+    var sigmaR=0.06+(smooth/100)*0.09;
+    var edgeAware=relJointBilateral(lumN,g,cols,rows,smooth>70?4:3,sigmaR);
+    if(smooth>42)edgeAware=relJointBilateral(lumN,edgeAware,cols,rows,3,sigmaR);
+    var alpha=clamp(smooth/72,0,1);
+    for(i=0;i<n;i++)g[i]=g[i]*(1-alpha)+edgeAware[i]*alpha;
+    /* wide shape pass: removes depth-map blotches, keeps the form */
+    var wide=relBoxBlur(g,cols,rows,Math.max(3,Math.round(longEdge/26)));
+    wide=relBoxBlur(wide,cols,rows,Math.max(3,Math.round(longEdge/26)));
+    var wideMix=(smooth/100)*0.30;
+    for(i=0;i<n;i++)g[i]=g[i]*(1-wideMix)+wide[i]*wideMix;
+    if(smooth>=52){
+      var bil=relBilateral(g,cols,rows,2,0.11+(smooth/100)*0.07);
+      for(i=0;i<n;i++)g[i]=g[i]*0.45+bil[i]*0.55;
+    }
   }
-  /* detail enhancement: fine unsharp + wider local contrast */
-  var enhance=(parseInt($("relEnhance").value,10)||0)/100;
-  if(enhance>0.01){
-    var longEdge=Math.max(cols,rows);
-    var blurFine=relBoxBlur(g,cols,rows,Math.max(2,Math.round(longEdge/128)));
-    var blurWide=relBoxBlur(g,cols,rows,Math.max(3,Math.round(longEdge/46)));
+  /* Detail blend: only the photo's high-frequency texture (eyes, hair,
+     carving lines) is added back - never its raw brightness, so the
+     depth shape stays true while the surface gains real detail. */
+  var detail=(parseInt($("relEnhance").value,10)||0)/100;
+  if(detail>0.01){
+    var fine=relBoxBlur(lumN,cols,rows,Math.max(1,Math.round(longEdge/150)));
+    var mid=relBoxBlur(lumN,cols,rows,Math.max(2,Math.round(longEdge/54)));
     for(i=0;i<n;i++)
-      g[i]+=enhance*0.6*(g[i]-blurFine[i])+enhance*0.42*(g[i]-blurWide[i]);
+      g[i]+=detail*0.40*(lumN[i]-fine[i])+detail*0.20*(lumN[i]-mid[i]);
   }
-  /* contrast S-curve + gamma */
   var contrast=parseInt($("relContrast").value,10);
-  if(!isFinite(contrast))contrast=55;
-  var s=(contrast-50)/50,gamma=1-s*0.22;
+  if(!isFinite(contrast))contrast=54;
+  var s=(contrast-50)/50,gamma=1-s*0.20;
   for(i=0;i<n;i++){
     var v=clamp(g[i],0,1);
-    v=v+s*0.17*Math.sin((v-0.5)*Math.PI);
+    v=v+s*0.16*Math.sin((v-0.5)*Math.PI);
     g[i]=clamp(Math.pow(clamp(v,0,1),gamma),0,1);
   }
+  /* plaque edge taper: heights settle to a clean base at the border,
+     so the STL/G-code edge is a neat frame, not a cut-off cliff */
+  var margin=Math.max(2,longEdge*0.02),x,y;
+  for(y=0;y<rows;y++)for(x=0;x<cols;x++){
+    var dEdge=Math.min(x,y,cols-1-x,rows-1-y)/margin;
+    if(dEdge<1){
+      var f=dEdge*dEdge*(3-2*dEdge);
+      i=y*cols+x;g[i]=0.03+(g[i]-0.03)*f;
+    }
+  }
   return g;
+}
+function relApplyHeight(){
+  if(!relDepthGrid||!relLumGrid)return;
+  relGrid=relProcessHeight(relDepthGrid,relLumGrid,relCols,relRows);
+  relRender();
 }
 function relComputeFromCanvas(srcCanvas){
   var token=++relProcessToken;
   var out=$("relOut");out.classList.remove("err");
-  out.textContent="Processing high-detail relief — smoothing and enhancing…";
+  out.textContent="Step 2: building the depth / height map…";
   setTimeout(function(){
     if(token!==relProcessToken)return;
     try{
@@ -1406,7 +1590,6 @@ function relComputeFromCanvas(srcCanvas){
     var scale=longTarget/srcLong;
     var cols=Math.max(8,Math.round(srcCanvas.width*scale));
     var rows=Math.max(8,Math.round(srcCanvas.height*scale));
-    /* step-down resize so fine detail survives without aliasing */
     var cur=srcCanvas;
     while(cur.width>cols*2||cur.height>rows*2){
       var half=document.createElement("canvas");
@@ -1422,22 +1605,54 @@ function relComputeFromCanvas(srcCanvas){
     tctx.imageSmoothingEnabled=true;tctx.imageSmoothingQuality="high";
     tctx.drawImage(cur,0,0,cols,rows);
     var data=tctx.getImageData(0,0,cols,rows).data;
-    var raw=new Float32Array(cols*rows);
+    var lum=new Float32Array(cols*rows);
     for(var i=0;i<cols*rows;i++)
-      raw[i]=(data[i*4]*.299+data[i*4+1]*.587+data[i*4+2]*.114)/255;
-    relCols=cols;relRows=rows;
-    relGrid=relProcess(raw,cols,rows);
-    relRender();
+      lum[i]=(data[i*4]*.299+data[i*4+1]*.587+data[i*4+2]*.114)/255;
+    relCols=cols;relRows=rows;relLumGrid=lum;relRgbGrid=data;
+    var engine=$("relDepthEngine").value;
+    if(relIsSample&&relSampleDepthCanvas){
+      var dc=document.createElement("canvas");dc.width=cols;dc.height=rows;
+      var dctx=dc.getContext("2d");
+      dctx.imageSmoothingEnabled=true;dctx.imageSmoothingQuality="high";
+      dctx.drawImage(relSampleDepthCanvas,0,0,cols,rows);
+      var dd=dctx.getImageData(0,0,cols,rows).data;
+      relDepthGrid=new Float32Array(cols*rows);
+      for(i=0;i<cols*rows;i++)relDepthGrid[i]=dd[i*4]/255;
+      relDepthLabel="Sample depth";
+    }else if(engine==="auto"&&relAIDepth&&relAIDepth.sourceId===relSourceId){
+      relDepthGrid=relResample(relAIDepth.data,relAIDepth.w,relAIDepth.h,cols,rows);
+      relDepthLabel="AI depth · Depth-Anything";
+    }else{
+      relDepthGrid=relSmartDepth(data,cols,rows);
+      relDepthLabel="Smart depth";
+    }
+    relApplyHeight();
+    if(relIsSample){
+      relSetSteps("done","done","done",
+        "<b>Sample scene ready.</b> Upload your photo — step 2 estimates its depth, step 3 carves the smooth relief.");
+    }else if(relDepthLabel.indexOf("AI")===0){
+      relSetSteps("done","done","done",
+        "<b>AI depth ready.</b> Bright = near/raised in step 2. Tune Depth, Smooth, Detail, Contrast, then download.");
+    }else if(!relAIInFlight){
+      relSetSteps("done","done","done",
+        "<b>Smart depth ready</b> (instant, no download). Bright = near/raised in step 2. Tune the sliders, then download.");
+    }
     }catch(err){
       var msg="✕ This photo could not be processed on this device ("+
         (err&&err.message?err.message:"unknown error")+
-        "). Try a smaller JPG/PNG photo, or lower the Detail setting.";
+        "). Try a smaller JPG/PNG photo, or lower the Resolution setting.";
       out.classList.add("err");out.textContent=msg;
       $("relNote").textContent=msg;
+      relSetSteps("done","active","active",msg);
       relSetRendererNote("<b>3D preview:</b> processing failed — see the message below the preview.");
-      if(relGrid)relDraw3D(); /* keep the previous model visible, never blank */
+      if(relGrid)relDraw3D();
     }
   },30);
+}
+function relScheduleReprocess(){
+  relSyncLabels();
+  if(relDebounce)clearTimeout(relDebounce);
+  relDebounce=setTimeout(relApplyHeight,90);
 }
 function relScheduleRecompute(){
   relSyncLabels();
@@ -1446,44 +1661,213 @@ function relScheduleRecompute(){
     if(relSourceCanvas)relComputeFromCanvas(relSourceCanvas);
   },140);
 }
-function relSample(){
-  /* Smooth, recognisable sample: a mountain scene with sun.
-     Heights are painted with soft gradients only (no rings or noise),
-     so the preview reads as a clean carved relief. */
-  var W=720,H=540,c=document.createElement("canvas");c.width=W;c.height=H;
-  var x=c.getContext("2d");
-  function grey(v){var g=Math.round(clamp(v,0,1)*255);return "rgb("+g+","+g+","+g+")";}
-  /* sky: low, gently lighter toward the horizon */
-  var sky=x.createLinearGradient(0,0,0,H);
-  sky.addColorStop(0,grey(0.10));sky.addColorStop(0.62,grey(0.30));sky.addColorStop(1,grey(0.22));
-  x.fillStyle=sky;x.fillRect(0,0,W,H);
-  /* sun: raised disc with a soft halo */
-  var sunX=W*0.70,sunY=H*0.30,sunR=H*0.13;
-  var halo=x.createRadialGradient(sunX,sunY,sunR*0.4,sunX,sunY,sunR*2.6);
-  halo.addColorStop(0,"rgba(255,255,255,0.55)");halo.addColorStop(1,"rgba(255,255,255,0)");
-  x.fillStyle=halo;x.beginPath();x.arc(sunX,sunY,sunR*2.6,0,6.29);x.fill();
-  var sun=x.createRadialGradient(sunX-sunR*0.3,sunY-sunR*0.3,sunR*0.1,sunX,sunY,sunR);
-  sun.addColorStop(0,grey(0.98));sun.addColorStop(0.8,grey(0.88));sun.addColorStop(1,grey(0.72));
-  x.fillStyle=sun;x.beginPath();x.arc(sunX,sunY,sunR,0,6.29);x.fill();
-  /* layered ridges: smooth curves, nearer = higher */
-  function ridge(baseY,amp,level,seed){
-    x.beginPath();x.moveTo(0,H);
-    for(var i=0;i<=72;i++){
-      var t=i/72,px=t*W;
-      var py=baseY-amp*(0.55+0.45*Math.sin(t*5.1+seed))*Math.sin(t*Math.PI*0.92+seed*0.4)
-             -amp*0.35*Math.sin(t*11.3+seed*2.0);
-      x.lineTo(px,py);
+/* ---- Stage 1a: AI depth (Depth-Anything Small via ONNX Runtime Web) ---- */
+var REL_ORT_SRC="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js";
+var REL_ORT_WASM="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
+var REL_MODEL_URL="https://huggingface.co/Xenova/depth-anything-small-hf/resolve/main/onnx/model_quantized.onnx";
+var relOrtPromise=null,relModelBuffer=null,relSessionPromise=null;
+var relAIInFlight=false,relAIPending=false;
+function relLoadOrt(){
+  if(window.ort)return Promise.resolve(window.ort);
+  if(relOrtPromise)return relOrtPromise;
+  relOrtPromise=new Promise(function(resolve,reject){
+    var sc=document.createElement("script");
+    sc.src=REL_ORT_SRC;sc.async=true;
+    var timer=setTimeout(function(){reject(new Error("AI engine load timed out"));},30000);
+    sc.onload=function(){clearTimeout(timer);
+      if(window.ort)resolve(window.ort);else reject(new Error("AI engine unavailable"));};
+    sc.onerror=function(){clearTimeout(timer);reject(new Error("AI engine blocked"));};
+    document.head.appendChild(sc);
+  });
+  relOrtPromise.catch(function(){relOrtPromise=null;});
+  return relOrtPromise;
+}
+function relFetchModel(onProgress){
+  if(relModelBuffer)return Promise.resolve(relModelBuffer);
+  return fetch(REL_MODEL_URL,{cache:"force-cache"}).then(function(res){
+    if(!res.ok)throw new Error("model download failed ("+res.status+")");
+    var total=parseInt(res.headers.get("content-length")||"0",10)||27524771;
+    if(!res.body||!res.body.getReader)return res.arrayBuffer();
+    var reader=res.body.getReader(),chunks=[],received=0;
+    function pump(){
+      return reader.read().then(function(r){
+        if(r.done){
+          var buf=new Uint8Array(received),off=0;
+          chunks.forEach(function(c){buf.set(c,off);off+=c.length;});
+          return buf.buffer;
+        }
+        chunks.push(r.value);received+=r.value.length;
+        if(onProgress)onProgress(Math.min(99,Math.round(received/total*100)));
+        return pump();
+      });
     }
-    x.lineTo(W,H);x.closePath();
-    var g=x.createLinearGradient(0,baseY-amp*1.4,0,H);
-    g.addColorStop(0,grey(level));g.addColorStop(1,grey(level*0.72));
-    x.fillStyle=g;x.fill();
+    return pump();
+  }).then(function(buf){relModelBuffer=buf;return buf;});
+}
+function relGetSession(onProgress){
+  if(relSessionPromise)return relSessionPromise;
+  relSessionPromise=relLoadOrt().then(function(ort){
+    ort.env.wasm.wasmPaths=REL_ORT_WASM;
+    ort.env.wasm.numThreads=1;
+    ort.env.wasm.simd=true;
+    ort.env.wasm.proxy=false;
+    return relFetchModel(onProgress).then(function(buf){
+      return ort.InferenceSession.create(buf,{
+        executionProviders:["wasm"],graphOptimizationLevel:"all"});
+    });
+  });
+  relSessionPromise.catch(function(){relSessionPromise=null;});
+  return relSessionPromise;
+}
+function relRunAIDepth(sourceId){
+  if(relIsSample||$("relDepthEngine").value!=="auto")return;
+  if(relAIDepth&&relAIDepth.sourceId===sourceId)return;
+  if(relAIInFlight){relAIPending=true;return;}
+  relAIInFlight=true;
+  var lastPct=-1;
+  relSetSteps("done","active","done",
+    "Step 2: <b>AI depth</b> starting… smart depth is already shown, AI will replace it when ready.");
+  relGetSession(function(pct){
+    if(sourceId!==relSourceId||pct===lastPct)return;
+    lastPct=pct;
+    relSetSteps("done","active","done",
+      "Step 2: downloading AI depth model <b>"+pct+"%</b> (28 MB, first time only — then cached). Smart depth shown meanwhile.");
+  }).then(function(session){
+    if(sourceId!==relSourceId)throw new Error("stale");
+    relSetSteps("done","active","done",
+      "Step 2: <b>AI is estimating depth</b> from your photo…");
+    /* DPT preprocessing: keep aspect, sides multiple of 14,
+       ImageNet mean/std. 392px long edge = fast on phones,
+       plenty for a smooth relief depth map. */
+    var src=relSourceCanvas;
+    var scale=392/Math.max(src.width,src.height);
+    var iw=Math.max(98,Math.round(src.width*scale/14)*14);
+    var ih=Math.max(98,Math.round(src.height*scale/14)*14);
+    var c=document.createElement("canvas");c.width=iw;c.height=ih;
+    var ctx=c.getContext("2d");
+    ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
+    ctx.drawImage(src,0,0,iw,ih);
+    var px=ctx.getImageData(0,0,iw,ih).data;
+    var mean=[0.485,0.456,0.406],std=[0.229,0.224,0.225];
+    var tensor=new Float32Array(3*iw*ih);
+    for(var i=0;i<iw*ih;i++)for(var ch=0;ch<3;ch++)
+      tensor[ch*iw*ih+i]=(px[i*4+ch]/255-mean[ch])/std[ch];
+    var feeds={};
+    feeds[session.inputNames[0]]=new window.ort.Tensor("float32",tensor,[1,3,ih,iw]);
+    return session.run(feeds);
+  }).then(function(results){
+    var out=results[Object.keys(results)[0]];
+    var dims=out.dims,oh=dims[dims.length-2],ow=dims[dims.length-1];
+    var depth=relNormalize(Float32Array.from(out.data),0.02,0.98);
+    relAIDepth={data:depth,w:ow,h:oh,sourceId:sourceId};
+    if(sourceId!==relSourceId)return;
+    relDepthGrid=relResample(depth,ow,oh,relCols,relRows);
+    relDepthLabel="AI depth · Depth-Anything";
+    relApplyHeight();
+    relSetSteps("done","done","done",
+      "<b>AI depth ready.</b> Step 2 is the real estimated depth (bright = near). Step 3 is your smooth relief — tune and download.");
+    $("relNote").textContent="✓ AI depth applied — drag the 3D relief to rotate. Use Smooth for cleaner surfaces, Detail for sharper texture, then download STL or .NC. Test on scrap first.";
+  }).catch(function(err){
+    if(sourceId!==relSourceId)return;
+    if(err&&err.message==="stale")return;
+    relSetSteps("done","done","done",
+      "<b>Smart depth ready.</b> AI depth could not load here (offline or blocked), so the instant smart depth map in step 2 is used — relief and downloads still work.");
+  }).then(function(){
+    relAIInFlight=false;
+    if(relAIPending){
+      relAIPending=false;
+      if(!relIsSample)relRunAIDepth(relSourceId);
+    }
+  });
+}
+function relEngineChanged(){
+  if(relIsSample)return;
+  var engine=$("relDepthEngine").value;
+  if(engine==="fast"){
+    if(relDepthLabel.indexOf("AI")===0&&relRgbGrid){
+      relDepthGrid=relSmartDepth(relRgbGrid,relCols,relRows);
+      relDepthLabel="Smart depth";
+      relApplyHeight();
+    }
+    relSetSteps("done","done","done",
+      "<b>Smart depth ready</b> (instant, no download). Bright = near/raised in step 2.");
+  }else if(relAIDepth&&relAIDepth.sourceId===relSourceId){
+    relDepthGrid=relResample(relAIDepth.data,relAIDepth.w,relAIDepth.h,relCols,relRows);
+    relDepthLabel="AI depth · Depth-Anything";
+    relApplyHeight();
+    relSetSteps("done","done","done","<b>AI depth ready.</b> Bright = near/raised in step 2.");
+  }else{
+    relRunAIDepth(relSourceId);
   }
-  ridge(H*0.58,H*0.20,0.52,1.7);   /* far mountains */
-  ridge(H*0.72,H*0.24,0.70,4.2);   /* near mountains */
-  ridge(H*0.92,H*0.13,0.86,2.6);   /* foreground hill */
-  relSourceCanvas=c;relIsSample=true;
-  relComputeFromCanvas(c);
+}
+function relSample(){
+  /* Colour sample scene + its matching depth painting (same shapes):
+     sky/clouds far, sun and near ridges raised. Shows all 3 steps
+     honestly before the user uploads anything. */
+  var W=720,H=540;
+  function paint(mode){
+    var c=document.createElement("canvas");c.width=W;c.height=H;
+    var x=c.getContext("2d");
+    function grey(v){var g=Math.round(clamp(v,0,1)*255);return "rgb("+g+","+g+","+g+")";}
+    var sky=x.createLinearGradient(0,0,0,H);
+    if(mode==="color"){
+      sky.addColorStop(0,"#6ea8d8");sky.addColorStop(0.62,"#cfe4f2");sky.addColorStop(1,"#e8e0c8");
+    }else{
+      sky.addColorStop(0,grey(0.06));sky.addColorStop(0.62,grey(0.20));sky.addColorStop(1,grey(0.16));
+    }
+    x.fillStyle=sky;x.fillRect(0,0,W,H);
+    /* clouds: soft, far */
+    x.fillStyle=mode==="color"?"rgba(255,255,255,0.85)":grey(0.22);
+    [[0.22,0.20,86],[0.30,0.17,60],[0.55,0.13,70],[0.86,0.18,64]].forEach(function(cl){
+      x.beginPath();x.ellipse(W*cl[0],H*cl[1],cl[2],cl[2]*0.34,0,0,6.29);x.fill();
+    });
+    /* sun: raised disc with halo */
+    var sunX=W*0.70,sunY=H*0.30,sunR=H*0.13;
+    var halo=x.createRadialGradient(sunX,sunY,sunR*0.4,sunX,sunY,sunR*2.6);
+    if(mode==="color"){
+      halo.addColorStop(0,"rgba(255,240,170,0.75)");halo.addColorStop(1,"rgba(255,240,170,0)");
+    }else{
+      halo.addColorStop(0,"rgba(255,255,255,0.40)");halo.addColorStop(1,"rgba(255,255,255,0)");
+    }
+    x.fillStyle=halo;x.beginPath();x.arc(sunX,sunY,sunR*2.6,0,6.29);x.fill();
+    var sun=x.createRadialGradient(sunX-sunR*0.3,sunY-sunR*0.3,sunR*0.1,sunX,sunY,sunR);
+    if(mode==="color"){
+      sun.addColorStop(0,"#fff8d6");sun.addColorStop(0.8,"#ffe27a");sun.addColorStop(1,"#f5b942");
+    }else{
+      sun.addColorStop(0,grey(0.98));sun.addColorStop(0.8,grey(0.90));sun.addColorStop(1,grey(0.74));
+    }
+    x.fillStyle=sun;x.beginPath();x.arc(sunX,sunY,sunR,0,6.29);x.fill();
+    function ridge(baseY,amp,color,level,seed){
+      x.beginPath();x.moveTo(0,H);
+      for(var i=0;i<=72;i++){
+        var t=i/72,px=t*W;
+        var py=baseY-amp*(0.55+0.45*Math.sin(t*5.1+seed))*Math.sin(t*Math.PI*0.92+seed*0.4)
+               -amp*0.35*Math.sin(t*11.3+seed*2.0);
+        x.lineTo(px,py);
+      }
+      x.lineTo(W,H);x.closePath();
+      var g=x.createLinearGradient(0,baseY-amp*1.4,0,H);
+      if(mode==="color"){g.addColorStop(0,color[0]);g.addColorStop(1,color[1]);}
+      else{g.addColorStop(0,grey(level));g.addColorStop(1,grey(level*0.74));}
+      x.fillStyle=g;x.fill();
+    }
+    ridge(H*0.58,H*0.20,["#7d9b84","#5c7a64"],0.50,1.7);
+    ridge(H*0.72,H*0.24,["#55755c","#3d5a44"],0.68,4.2);
+    ridge(H*0.92,H*0.13,["#3a5c40","#27402c"],0.86,2.6);
+    return c;
+  }
+  var colorCanvas=paint("color");
+  relSampleDepthCanvas=paint("height");
+  relSourceCanvas=colorCanvas;relIsSample=true;
+  relSourceId++;relAIDepth=null;
+  var img=$("relOriginal");
+  img.src=colorCanvas.toDataURL("image/png");
+  img.alt="Sample mountain scene";
+  img.style.display="block";
+  $("relPhotoEmpty").style.display="none";
+  $("relFileName").textContent="Sample scene — tap to upload your photo";
+  relSetSteps("done","active","active","Building the sample depth map…");
+  relComputeFromCanvas(colorCanvas);
 }
 function relVal(i,j){
   var g=relGrid[j*relCols+i];
@@ -1506,9 +1890,10 @@ function relPreviewGrid(){
 }
 function relPrevVal(i,j){return relPreviewGrid()[j*relCols+i];}
 function relDims(){
-  var width=clamp(num("relWidth",150),20,2000),depth=clamp(num("relDepth",4),.2,50);
+  var width=clamp(num("relWidth",150),20,2000),depth=clamp(num("relDepth",4),.5,15);
+  var base=clamp(num("relBase",2),0,20);
   var height=width*relRows/relCols;
-  return{width:width,depth:depth,height:height};
+  return{width:width,depth:depth,height:height,base:base};
 }
 function relRender(){
   if(!relGrid)return;
@@ -1524,9 +1909,9 @@ function relRender(){
   ctx.putImageData(img,0,0);
   var d=relDims(),tris=2*(relCols-1)*(relRows-1);
   var out=$("relOut");out.classList.remove("err");
-  out.textContent=(relIsSample?"Sample relief":"✓ Your photo is loaded")+" · "+relCols+" × "+relRows+
+  out.textContent=(relIsSample?"Sample relief":"✓ Your photo")+" · "+relDepthLabel+" · "+relCols+" × "+relRows+
     " points · "+tris.toLocaleString("en-US")+" triangles · carve area "+d.width.toFixed(0)+" × "+
-    d.height.toFixed(0)+" mm · max depth "+d.depth+" mm · stepover "+
+    d.height.toFixed(0)+" mm · depth "+d.depth+" mm + "+d.base+" mm base · stepover "+
     (d.width/(relCols-1)).toFixed(2)+" mm · drag the 3D model to rotate it";
   relBuildMesh();
   relDraw3D();
@@ -1622,7 +2007,7 @@ function relBuildMesh(){
   }
   var d=relDims(),maxDim=Math.max(d.width,d.height);
   var aw=d.width/maxDim,ah=d.height/maxDim;
-  var zScale=clamp(d.depth/maxDim*4,.07,.34);
+  var zScale=clamp(d.depth/maxDim*5,.09,.38);
   var step=Math.max(1,Math.ceil(Math.max(relCols,relRows)/150));
   /* stay under the 16-bit index limit so devices without
      OES_element_index_uint still draw instead of showing blank */
@@ -1656,7 +2041,7 @@ function relBuildMesh(){
     indices.push(a,e,b,b,e,f);
   }
   /* slab sides + bottom so it reads as a solid carved block */
-  var base=-0.045,sideCol=[0.12,0.14,0.17];
+  var base=-(0.025+clamp(d.base/Math.max(d.depth,1),0,2)*0.035),sideCol=[0.12,0.14,0.17];
   function sideQuad(p1,p2,nx,ny){
     var start=verts.length/9;
     [[p1[0],p1[1],p1[2]],[p2[0],p2[1],p2[2]],[p2[0],p2[1],base],[p1[0],p1[1],base]]
@@ -1702,7 +2087,7 @@ function relBuildSoftMesh(){
   if(!relGrid)return;
   var d=relDims(),maxDim=Math.max(d.width,d.height);
   var aw=d.width/maxDim,ah=d.height/maxDim;
-  var zScale=clamp(d.depth/maxDim*4,.07,.34);
+  var zScale=clamp(d.depth/maxDim*5,.09,.38);
   var step=Math.max(1,Math.ceil(Math.max(relCols,relRows)/76));
   var colsIdx=[],rowsIdx=[],i,j,q,r;
   for(i=0;i<relCols;i+=step)colsIdx.push(i);
@@ -1734,7 +2119,7 @@ function relBuildSoftMesh(){
     addQuad(a,b,f,e,relColorAt(avgV,1),nx/len,ny/len,nz/len);
   }
   /* slab sides down to a base, so it reads as a solid carved block */
-  var base=-0.045,sideCol=[0.12,0.14,0.17];
+  var base=-(0.025+clamp(d.base/Math.max(d.depth,1),0,2)*0.035),sideCol=[0.12,0.14,0.17];
   var extraX=[],extraY=[],extraZ=[];
   function baseVert(idx){
     extraX.push(vx[idx]);extraY.push(vy[idx]);extraZ.push(base);
@@ -1781,7 +2166,7 @@ function relDraw2D(){
   var m=relSoftMesh;
   var cy=Math.cos(relYaw),sy=Math.sin(relYaw),cp=Math.cos(relPitch),sp=Math.sin(relPitch);
   var extX=Math.sqrt(m.aw*m.aw+m.ah*m.ah);
-  var extY=(extX*cp+(m.zScale+0.05)*sp)*0.78;
+  var extY=(extX*cp+(m.zScale+0.14)*sp)*0.78;
   var px=relZoom*Math.min(0.96*cssW/extX,0.96*cssH/extY);
   var cx=cssW/2,cyS=cssH/2,i;
   for(i=0;i<m.x.length;i++){
@@ -1865,9 +2250,9 @@ function relDraw3D(){
   /* frame the model to fill the preview at any photo aspect / canvas shape */
   var d=relDims(),maxDim=Math.max(d.width,d.height);
   var aw=d.width/maxDim,ah=d.height/maxDim;
-  var zScale=clamp(d.depth/maxDim*4,.07,.34);
+  var zScale=clamp(d.depth/maxDim*5,.09,.38);
   var extX=Math.sqrt(aw*aw+ah*ah);
-  var extY=(extX*cp+(zScale+0.05)*sp)*0.78;
+  var extY=(extX*cp+(zScale+0.14)*sp)*0.78;
   var pxPerUnit=relZoom*Math.min(0.96*c.width/extX,0.96*c.height/extY);
   var fx=2*pxPerUnit/c.width,fy=2*pxPerUnit/c.height;
   var mvp=new Float32Array([
@@ -2001,6 +2386,7 @@ function relFail(name){
   var out=$("relOut");out.classList.add("err");out.textContent=msg;
   $("relNote").textContent=msg;
   $("relFileName").textContent="Upload failed — tap to try another photo";
+  relSetSteps("active","","",msg);
 }
 function relUseSource(src,srcW,srcH,file){
   if(!srcW||!srcH){relFail(file&&file.name);return;}
@@ -2012,14 +2398,18 @@ function relUseSource(src,srcW,srcH,file){
   ctx.fillStyle="#ffffff";ctx.fillRect(0,0,c.width,c.height);
   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
   ctx.drawImage(src,0,0,c.width,c.height);
-  relSourceCanvas=c;relIsSample=false;
+  relSourceCanvas=c;relIsSample=false;relSampleDepthCanvas=null;
+  relSourceId++;relAIDepth=null;var mySourceId=relSourceId;
   if(relPhotoUrl)URL.revokeObjectURL(relPhotoUrl);
   relPhotoUrl=URL.createObjectURL(file);
-  var img=$("relOriginal");img.src=relPhotoUrl;img.style.display="block";
+  var img=$("relOriginal");img.src=relPhotoUrl;img.alt="Your uploaded photo";img.style.display="block";
   $("relPhotoEmpty").style.display="none";
   $("relFileName").textContent="✓ "+file.name+" ("+fmtBytes(file.size)+") — tap to change photo";
+  relSetSteps("done","active","active",
+    "Step 2: building the depth / height map from your photo…");
   relComputeFromCanvas(c);
-  $("relNote").textContent="✓ Photo loaded: "+file.name+" — drag the 3D model to rotate. Use Smooth for cleaner surfaces, Detail for sharper texture, then download STL or .NC. Test on scrap first.";
+  relRunAIDepth(mySourceId);
+  $("relNote").textContent="✓ Photo loaded: "+file.name+" — step 2 shows its depth map (bright = near), step 3 the smooth relief. Drag to rotate, tune the sliders, then download STL or .NC. Test on scrap first.";
 }
 function relDecodeWithImage(file,makeUrl){
   return new Promise(function(resolve,reject){
@@ -2083,18 +2473,35 @@ $("tool-relief").addEventListener("paste",function(e){
   var f=e.clipboardData&&e.clipboardData.files&&e.clipboardData.files[0];
   if(f){e.preventDefault();relHandleFile(f);}
 });
-["relWidth","relDepth","relMode"].forEach(function(id){
-  $(id).addEventListener("input",relRender);
-  $(id).addEventListener("change",relRender);
+["relWidth","relDepth","relBase","relMode"].forEach(function(id){
+  $(id).addEventListener("input",function(){relSyncLabels();relRender();});
+  $(id).addEventListener("change",function(){relSyncLabels();relRender();});
 });
 $("relRes").addEventListener("change",relScheduleRecompute);
+$("relDepthEngine").addEventListener("change",relEngineChanged);
 ["relSmooth","relEnhance","relContrast"].forEach(function(id){
-  $(id).addEventListener("input",relScheduleRecompute);
+  $(id).addEventListener("input",relScheduleReprocess);
+});
+$("relDepthPng").addEventListener("click",function(){
+  if(!relGrid){$("relNote").textContent="Wait for the depth map to finish, then download.";return;}
+  var src=$("relHeight"),scale=3;
+  var c=document.createElement("canvas");
+  c.width=src.width*scale;c.height=src.height*scale;
+  var ctx=c.getContext("2d");
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
+  ctx.drawImage(src,0,0,c.width,c.height);
+  if(c.toBlob){
+    c.toBlob(function(blob){
+      if(blob)download("anonx-depth-heightmap.png",blob);
+      $("relNote").textContent="✓ Depth / height map PNG downloaded ("+c.width+" × "+c.height+
+        " px, bright = raised). Use it in ArtCAM, Aspire or any relief software.";
+    },"image/png");
+  }
 });
 relSyncLabels();
 $("relStl").addEventListener("click",function(){
   if(!relGrid){$("relNote").textContent="Wait for the model to finish processing, then download.";return;}
-  var d=relDims(),dx=d.width/(relCols-1),dy=d.height/(relRows-1),base=-2;
+  var d=relDims(),dx=d.width/(relCols-1),dy=d.height/(relRows-1),base=-d.base;
   var triCount=2*(relCols-1)*(relRows-1)+
     4*((relCols-1)+(relRows-1))+2;
   var buf=new ArrayBuffer(84+triCount*50),view=new DataView(buf),off=84;
@@ -2132,16 +2539,16 @@ $("relStl").addEventListener("click",function(){
   triP(B(0,0),B(relCols-1,0),B(relCols-1,relRows-1));
   triP(B(0,0),B(relCols-1,relRows-1),B(0,relRows-1));
   download("anonx-relief.stl",new Blob([buf],{type:"model/stl"}));
-  $("relNote").textContent="✓ Smooth high-detail STL downloaded ("+
+  $("relNote").textContent="✓ Smooth relief STL downloaded ("+relDepthLabel+", "+
     triCount.toLocaleString("en-US")+" triangles, "+fmtBytes(buf.byteLength)+", "+
-    d.width.toFixed(0)+" × "+d.height.toFixed(0)+" × "+(d.depth+2).toFixed(1)+" mm).";
+    d.width.toFixed(0)+" × "+d.height.toFixed(0)+" × "+(d.depth+d.base).toFixed(1)+" mm incl. base).";
 });
 $("relDownload").addEventListener("click",function(){
   if(!relGrid){$("relNote").textContent="Wait for the model to finish processing, then download.";return;}
   var d=relDims(),feed=clamp(num("relFeed",1500),50,20000),
       safe=clamp(num("relSafe",5),.5,100);
   var dx=d.width/(relCols-1),dy=d.height/(relRows-1),tol=0.015;
-  var lines=["(ANONX IMAGE RELIEF - "+d.width+" x "+d.height.toFixed(1)+"MM, DEPTH "+d.depth+"MM)",
+  var lines=["(ANONX DEPTH RELIEF - "+relDepthLabel.toUpperCase()+" - "+d.width+" x "+d.height.toFixed(1)+"MM, DEPTH "+d.depth+"MM)",
     "(Origin: bottom-left corner. Smooth raster carve, ball-nose bit recommended. Test on scrap.)",
     "G21 G90 G17 G40 G49 G80","M3 S12000","G0 Z"+safe.toFixed(2)];
   var pointCount=0;
